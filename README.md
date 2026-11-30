@@ -62,7 +62,7 @@ use `SNOWFLAKE_CONNECTION_NAME`, or the `default_connection_name` in
 |---|---|---|
 | Ontology | `#model` | The governed Procure to Pay domain: graph, definitions, relationships, representations, history |
 | Executive Dashboard | `#overview` | Procure-to-pay pulse, the governed domain and the spend network the scenarios run on |
-| Snowflake Ontology Details | `#snowflake` | Where the domain lives in Snowsight (placeholder until screenshots are added) |
+| Snowflake Ontology Details | `#snowflake` | Where the domain lives in Snowsight: governed node list, domain graph, entity deep-dives, audit trail |
 | Ask Cortex | `#ask` | Questions across procure-to-pay, answered from the domain, operations, the thread and every scenario |
 | Guided Demo | `#demo` | Eight steps through the Crescent Pacific failure to the governed S/4HANA writeback |
 | Scenario Studio | `#scenario` | Five event types (supplier failure, sanctions hit, country event, price shock, invoice capture outage), eight presets |

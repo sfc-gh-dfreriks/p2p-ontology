@@ -1,0 +1,54 @@
+{
+  "captured": "2026-11-30",
+  "shots": [
+    {
+      "file": "10_bo_list.png",
+      "title": "Every concept, in one governed list",
+      "where": "Business Ontology \u2192 Procure to Pay",
+      "points": [
+        "Each concept with its approved definition, kind and state",
+        "The four Action nodes the S/4HANA writeback is governed by"
+      ],
+      "why": "One approved vocabulary for procure to pay, owned in Snowflake rather than in each app."
+    },
+    {
+      "file": "11_bo_graph.png",
+      "title": "The Procure to Pay domain graph",
+      "where": "Business Ontology \u2192 Graph",
+      "points": [
+        "Requisition -is converted to-> Purchase Order Line -is placed with-> Supplier",
+        "Supplier Invoice -bills-> Purchase Order Line; Payment -settles-> Supplier Invoice"
+      ],
+      "why": "The app finds every input by walking these governed relationships, not by naming tables."
+    },
+    {
+      "file": "12_bo_supplier.png",
+      "title": "Supplier: where a scenario starts",
+      "where": "Supplier node",
+      "points": [
+        "Definition and synonyms (Vendor, Golden Supplier)",
+        "Representations: VW_ONT_SUPPLIER (class view) and V_SUPPLY_FLOW (supply flows)"
+      ],
+      "why": "Scenario Studio reads suppliers and their flows from the objects a steward linked here."
+    },
+    {
+      "file": "13_bo_po_line.png",
+      "title": "Purchase Order Line: the spine of the thread",
+      "where": "Purchase Order Line node",
+      "points": [
+        "Placed with Supplier, ordered for Plant, released against Contract",
+        "Billed by Supplier Invoice; received by Goods Receipt; acted on by the writeback Actions"
+      ],
+      "why": "The digital thread and the recovery writeback both hang off this one governed concept."
+    },
+    {
+      "file": "14_bo_history.png",
+      "title": "The audit trail",
+      "where": "Purchase Order Line \u2192 History",
+      "points": [
+        "Who created the node, approved it, and added each relationship and representation, and when"
+      ],
+      "why": "Every change to a definition is attributable, which an app-owned model never was."
+    }
+  ]
+}

@@ -45,7 +45,7 @@ PAGES = [
     ("Executive Dashboard", "#overview",
      "Procure-to-pay pulse for Meridian Industrial, the governed domain and the spend network the scenarios run on"),
     ("Snowflake Ontology Details", "#snowflake",
-     "Where the domain lives in Snowsight (placeholder until Snowsight screenshots are added)"),
+     "Where the domain lives in Snowsight: the governed node list, domain graph, two entity deep-dives, and the audit trail"),
     ("Ask Cortex", "#ask",
      "Questions across procure-to-pay, answered from the governed domain, operations, the thread and every scenario"),
     ("Guided Demo", "#demo",
