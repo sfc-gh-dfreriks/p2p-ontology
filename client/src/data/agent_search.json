@@ -1,0 +1,104 @@
+{
+ "agent": "MFG_PROCURE_TO_PAY.ONTOLOGY.P2P_ONTOLOGY_AGENT",
+ "domains": "Procure to Pay (primary)",
+ "run_date": "2026-11-25",
+ "note": "Before: PROCURE_TO_PAY_ANALYST, the UC10 agent with the PROCURE_TO_PAY semantic view only. After: P2P_ONTOLOGY_AGENT, the same semantic view plus Business Ontology search and read-only ontology reads. Both agents get the numbers right; only the after agent grounds definitions and relationships in the governed domain.",
+ "rows": [
+  {
+   "check": "definition",
+   "question": "What is Open Commitment and how is it calculated?",
+   "before_tools": [
+    "query_procure_to_pay",
+    "system_execute_sql"
+   ],
+   "after_tools": [
+    "business_ontology",
+    "system_execute_sql"
+   ],
+   "before": "Open commitment is the value of what has been ordered on purchase orders but not yet invoiced. Across Meridian Industrial it currently comes to about $19.8M, which is roughly 4.9% of the $407.3M in total PO spend.",
+   "after": "Procure to Pay.Open Commitment is a governed metric. It's the dollar value ordered on purchase order lines that hasn't been invoiced yet.",
+   "verdict": "Cites the governed Procure to Pay.Open Commitment metric and its formula instead of describing the column."
+  },
+  {
+   "check": "number",
+   "question": "What is our open commitment today by company code?",
+   "before_tools": [
+    "query_procure_to_pay",
+    "system_execute_sql",
+    "server_skill",
+    "data_to_chart"
+   ],
+   "after_tools": [
+    "business_ontology",
+    "system_execute_sql"
+   ],
+   "before": "Open commitments, meaning goods ordered on POs but not yet invoiced, total $19.8M across 1,566 PO lines. The data runs to 30 Sep 2026, so this is the latest available position rather than literally today.",
+   "after": "Open commitment across all company codes is $19,824,799. Company code 1000 (US) has the most at $7,909,338 (40%), followed by 2000 (Germany) at $6,597,904 (33%).",
+   "verdict": "Same figures ($19.8M; 1000 US largest), now read through the semantic-view metric bound to the governed concept."
+  },
+  {
+   "check": "relations",
+   "question": "What does a Supplier Invoice bill, and what settles it?",
+   "before_tools": [],
+   "after_tools": [
+    "business_ontology",
+    "system_execute_sql"
+   ],
+   "before": "A supplier invoice bills the buyer (here, Meridian Industrial) for goods or services the supplier delivered, normally against a purchase order (PO). A payment settles it.",
+   "after": "A Supplier Invoice bills a Purchase Order Line, and a Payment settles it. Both links are active, governed relationships in the ontology.",
+   "verdict": "Answers from the governed edges: Supplier Invoice bills Purchase Order Line, Payment settles Supplier Invoice. Before: general P2P knowledge."
+  },
+  {
+   "check": "hierarchy",
+   "question": "What kinds of procurement document are there?",
+   "before_tools": [
+    "query_procure_to_pay"
+   ],
+   "after_tools": [
+    "business_ontology",
+    "system_execute_sql"
+   ],
+   "before": "Meridian's procure-to-pay data has six main kinds of procurement document. They follow the process from the first request to the final payment.",
+   "after": "The ontology lists nine kinds of procurement document. Each one is linked to the parent concept by an active IS_A (\"is a kind of\") relationship, and the list is complete.",
+   "verdict": "Lists the nine governed IS_A subtypes of Procurement Document. Before: six document types inferred from the data."
+  },
+  {
+   "check": "synonym",
+   "question": "What is a BSIK?",
+   "before_tools": [],
+   "after_tools": [
+    "business_ontology",
+    "system_execute_sql"
+   ],
+   "before": "BSIK is the SAP ECC table that holds open items for vendors (suppliers), meaning accounts payable line items that haven't been cleared yet. Key points: - What's in it: Each row is one open vendor line item, usually an unpaid or partly paid invoice, a credit memo or a down payment.",
+   "after": "A BSIK is an AP Open Item: a supplier payable that hasn't been paid yet. \"BSIK\" is a governed synonym for that concept.",
+   "verdict": "Resolves BSIK through a governed synonym to Procure to Pay.AP Open Item. Before: a general SAP table description."
+  },
+  {
+   "check": "multi_hop",
+   "question": "Which high-risk suppliers do we still have open commitments with?",
+   "before_tools": [
+    "query_procure_to_pay",
+    "system_execute_sql"
+   ],
+   "after_tools": [
+    "business_ontology",
+    "system_execute_sql"
+   ],
+   "before": "We have open commitments with 16 high-risk suppliers, about $2.0M in total. Open commitments are what's been ordered but not yet invoiced.",
+   "after": "We still have open commitments with 16 high-risk suppliers, about $2,005,700 in total. One supplier accounts for most of it: Crescent Pacific Components Inc.",
+   "verdict": "Same answer (16 high-risk suppliers, about $2.0M, Crescent Pacific 87%), with each figure labelled by concept."
+  },
+  {
+   "check": "unknown",
+   "question": "What is Supplier Velocity Quotient?",
+   "before_tools": [],
+   "after_tools": [
+    "business_ontology"
+   ],
+   "before": "\"Supplier Velocity Quotient\" isn't a standard procure-to-pay KPI, and it isn't one of the metrics in Meridian Industrial's procure-to-pay data. If someone at your company uses the term, it's probably an internal or vendor-specific composite score, so check with whoever defined it to get the exact formula.",
+   "after": "I couldn't find an accessible governed definition of \"Supplier Velocity Quotient\" in the Procure to Pay business ontology. I searched for the full name and then for \"velocity quotient\", and nothing came up under that name or as a synonym.",
+   "verdict": "Searches the ontology and declines rather than inventing a definition. Before: answered from general knowledge."
+  }
+ ]
+}

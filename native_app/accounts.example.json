@@ -1,0 +1,10 @@
+{
+  "_comment": "Copy to native_app/accounts.local.json (gitignored). Keys are connection names in ~/.snowflake/connections.toml.",
+  "image_repo": "sc360_app_provider/images/repo",
+  "contact": "you@example.com",
+  "accounts": {
+    "us_demo":   {"region": "PUBLIC.AWS_US_WEST_2",      "registry": "<org>-<account>.registry.snowflakecomputing.com"},
+    "eu_demo":   {"region": "PUBLIC.AWS_EU_CENTRAL_1",   "registry": "<org>-<account>.registry.snowflakecomputing.com"},
+    "apac_demo": {"region": "PUBLIC.AWS_AP_SOUTHEAST_2", "registry": "<org>-<account>.registry.snowflakecomputing.com"}
+  }
+}

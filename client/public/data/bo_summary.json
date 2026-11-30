@@ -1,0 +1,1 @@
+{"available": true, "domain": "Procure to Pay", "account": "", "exportedAt": "2026-11-24T19:08:30+00:00", "snowsightUrl": "", "counts": {"nodes": 22, "relationships": 33, "representations": 17}, "kinds": {"ENTITY": 16, "METRIC": 3, "DIMENSION": 3}, "relationshipTypes": {"CUSTOM": 16, "IS_A": 14, "CLASSIFIES": 3}}

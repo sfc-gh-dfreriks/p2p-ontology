@@ -1,0 +1,10 @@
+{
+ "check": "relations",
+ "question": "What does a Supplier Invoice bill, and what settles it?",
+ "agent": "MFG_PROCURE_TO_PAY.ONTOLOGY.P2P_ONTOLOGY_AGENT",
+ "tools": [
+  "business_ontology",
+  "system_execute_sql"
+ ],
+ "answer": "A Supplier Invoice bills a **Purchase Order Line**, and a **Payment** settles it. Both links are active, governed relationships in the ontology.\n\n**Procure to Pay.Supplier Invoice** (ENTITY)\n- **Definition:** A supplier invoice posted in SAP and three-way matched to its purchase order and receipt.\n- **Synonyms:** Vendor Invoice, RBKP\n- **Formula:** None; it's an entity, not a metric.\n\n**Its relationships**\n| Relationship | Related node | Kind | Definition of the related node |\n|---|---|---|---|\n| Supplier Invoice **bills** \u2192 | Procure to Pay.Purchase Order Line | ENTITY | \u2014 |\n| Payment **settles** \u2192 Supplier Invoice | Procure to Pay.Payment | ENTITY | An outgoing payment from the SAP payment run or the bank file that settles supplier invoices. Synonyms: Remittance, REGUH |\n\n**Other links**\n- **Is a:** Supplier Invoice is a type of Procure to Pay.Procurement Document.\n- **AP Open Item:** An AP Open Item \"is open for\" a Supplier Invoice. That's the unpaid payable that stays on the supplier account until a payment clears it.\n- **Invoice Capture:** An Invoice Capture \"is posted as\" a Supplier Invoice. That's the invoice as AP automation first receives it.\n\nThis answers what the terms mean; I didn't query any numbers for it."
+}

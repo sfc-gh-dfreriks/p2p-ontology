@@ -1,0 +1,1286 @@
+{
+ "domain": "Procure to Pay",
+ "account": "",
+ "exportedAt": "2026-11-24T19:08:30+00:00",
+ "snowsightUrl": "#/data/business-ontology",
+ "counts": {
+  "nodes": 22,
+  "relationships": 33,
+  "representations": 17
+ },
+ "nodes": [
+  {
+   "termId": "122841925705",
+   "name": "AP Open Item",
+   "fqn": "Procure to Pay.AP Open Item",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "An unpaid payable on the supplier account, with due date, discount date and payment block.",
+   "synonyms": [
+    "Open Payable",
+    "BSIK"
+   ],
+   "appClass": "APOpenItem",
+   "edges": [
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is open for",
+     "direction": "out",
+     "node": "Supplier Invoice"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is measured on",
+     "direction": "in",
+     "node": "Discount at Risk"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_AP_OPEN_ITEM",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_AP_OPEN_ITEM",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 6,
+    "truncated": false,
+    "last": 1795547173087,
+    "changedBy": []
+   },
+   "createdOn": 1795547124813,
+   "lastModifiedOn": 1795547124999,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/AP%20Open%20Item"
+  },
+  {
+   "termId": "122841925385",
+   "name": "Company Code",
+   "fqn": "Procure to Pay.Company Code",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A legal entity of the buying organization that posts purchases and payables (SAP T001).",
+   "synonyms": [
+    "Legal Entity",
+    "BUKRS"
+   ],
+   "appClass": "CompanyCode",
+   "edges": [
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Organizational Unit"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "belongs to",
+     "direction": "in",
+     "node": "Plant"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_COMPANY_CODE",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_COMPANY_CODE",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 5,
+    "truncated": false,
+    "last": 1795547169469,
+    "changedBy": []
+   },
+   "createdOn": 1795547118980,
+   "lastModifiedOn": 1795547119175,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Company%20Code"
+  },
+  {
+   "termId": "122841925765",
+   "name": "Contract",
+   "fqn": "Procure to Pay.Contract",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "An outline agreement with a supplier covering one or more material groups at agreed prices until its validity ends.",
+   "synonyms": [
+    "Outline Agreement",
+    "Framework Agreement"
+   ],
+   "appClass": "Contract",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "is held by",
+     "direction": "out",
+     "node": "Supplier"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "awards",
+     "direction": "in",
+     "node": "Sourcing Event"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is released against",
+     "direction": "in",
+     "node": "Purchase Order Line"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "covers",
+     "direction": "out",
+     "node": "Material Group"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_CONTRACT",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_CONTRACT",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    },
+    {
+     "object": "V_ALTERNATE_SUPPLIER",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.V_ALTERNATE_SUPPLIER",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 9,
+    "truncated": false,
+    "last": 1795547171025,
+    "changedBy": []
+   },
+   "createdOn": 1795547121772,
+   "lastModifiedOn": 1795547122059,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Contract"
+  },
+  {
+   "termId": "122841925393",
+   "name": "Discount at Risk",
+   "fqn": "Procure to Pay.Discount at Risk",
+   "kind": "METRIC",
+   "status": "ACTIVE",
+   "description": "Early-payment discount still available on unpaid supplier invoices, in USD; lost if not paid by the discount date.",
+   "synonyms": [
+    "Discount Available"
+   ],
+   "appClass": "DiscountatRisk",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "is measured on",
+     "direction": "out",
+     "node": "AP Open Item"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 3,
+    "truncated": false,
+    "last": 1795547168314,
+    "changedBy": []
+   },
+   "createdOn": 1795547127736,
+   "lastModifiedOn": 1795547127917,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Discount%20at%20Risk"
+  },
+  {
+   "termId": "122841925833",
+   "name": "Goods Receipt",
+   "fqn": "Procure to Pay.Goods Receipt",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A goods movement posting receipt of ordered material at a plant (movement type 101).",
+   "synonyms": [
+    "GR",
+    "MIGO",
+    "Material Document"
+   ],
+   "appClass": "GoodsReceipt",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "receives",
+     "direction": "out",
+     "node": "Purchase Order Line"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_GOODS_RECEIPT",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_GOODS_RECEIPT",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 5,
+    "truncated": false,
+    "last": 1795547172561,
+    "changedBy": []
+   },
+   "createdOn": 1795547123247,
+   "lastModifiedOn": 1795547123448,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Goods%20Receipt"
+  },
+  {
+   "termId": "122841925893",
+   "name": "Invoice Capture",
+   "fqn": "Procure to Pay.Invoice Capture",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A supplier invoice as received by AP automation, with its channel, exceptions and touchless status.",
+   "synonyms": [
+    "Invoice Receipt",
+    "OCR Capture"
+   ],
+   "appClass": "InvoiceCapture",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "is posted as",
+     "direction": "out",
+     "node": "Supplier Invoice"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_INVOICE_CAPTURE",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_INVOICE_CAPTURE",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 5,
+    "truncated": false,
+    "last": 1795547172726,
+    "changedBy": []
+   },
+   "createdOn": 1795547123736,
+   "lastModifiedOn": 1795547124206,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Invoice%20Capture"
+  },
+  {
+   "termId": "122841925389",
+   "name": "Material Group",
+   "fqn": "Procure to Pay.Material Group",
+   "kind": "DIMENSION",
+   "status": "ACTIVE",
+   "description": "The SAP material group a purchase is classified under (MATKL); each belongs to one spend category.",
+   "synonyms": [
+    "MATKL",
+    "Commodity"
+   ],
+   "appClass": "MaterialGroup",
+   "edges": [
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Spend Classification"
+    },
+    {
+     "type": "CLASSIFIES",
+     "label": null,
+     "direction": "in",
+     "node": "Spend Category"
+    },
+    {
+     "type": "CLASSIFIES",
+     "label": null,
+     "direction": "out",
+     "node": "Purchase Order Line"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "covers",
+     "direction": "in",
+     "node": "Contract"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_MATERIAL_GROUP",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_MATERIAL_GROUP",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 7,
+    "truncated": false,
+    "last": 1795547170188,
+    "changedBy": []
+   },
+   "createdOn": 1795547120193,
+   "lastModifiedOn": 1795547120398,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Material%20Group"
+  },
+  {
+   "termId": "122841925513",
+   "name": "Open Commitment",
+   "fqn": "Procure to Pay.Open Commitment",
+   "kind": "METRIC",
+   "status": "ACTIVE",
+   "description": "Value ordered on purchase order lines that has not yet been invoiced, in USD.",
+   "synonyms": [
+    "Open PO Value"
+   ],
+   "appClass": "OpenCommitment",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "is measured on",
+     "direction": "out",
+     "node": "Purchase Order Line"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 3,
+    "truncated": false,
+    "last": 1795547167995,
+    "changedBy": []
+   },
+   "createdOn": 1795547126974,
+   "lastModifiedOn": 1795547127583,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Open%20Commitment"
+  },
+  {
+   "termId": "122841925445",
+   "name": "Organizational Unit",
+   "fqn": "Procure to Pay.Organizational Unit",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A unit of the buying organization that owns spend: company codes and plants. Abstract grouping.",
+   "synonyms": [
+    "Org Unit"
+   ],
+   "appClass": "OrganizationalUnit",
+   "edges": [
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Plant"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Company Code"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 4,
+    "truncated": false,
+    "last": 1795547158850,
+    "changedBy": []
+   },
+   "createdOn": 1795547116347,
+   "lastModifiedOn": 1795547116542,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Organizational%20Unit"
+  },
+  {
+   "termId": "122841925381",
+   "name": "Party",
+   "fqn": "Procure to Pay.Party",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "Any organization the business transacts with. Abstract grouping; concrete parties are suppliers.",
+   "synonyms": [],
+   "appClass": "Party",
+   "edges": [
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Supplier"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 3,
+    "truncated": false,
+    "last": 1795547158178,
+    "changedBy": []
+   },
+   "createdOn": 1795547115913,
+   "lastModifiedOn": 1795547116146,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Party"
+  },
+  {
+   "termId": "122841925709",
+   "name": "Payment",
+   "fqn": "Procure to Pay.Payment",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "An outgoing payment from the SAP payment run or the bank file that settles supplier invoices.",
+   "synonyms": [
+    "Remittance",
+    "REGUH"
+   ],
+   "appClass": "Payment",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "settles",
+     "direction": "out",
+     "node": "Supplier Invoice"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_PAYMENT",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_PAYMENT",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 5,
+    "truncated": false,
+    "last": 1795547173267,
+    "changedBy": []
+   },
+   "createdOn": 1795547125150,
+   "lastModifiedOn": 1795547125390,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Payment"
+  },
+  {
+   "termId": "122841925637",
+   "name": "Plant",
+   "fqn": "Procure to Pay.Plant",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A manufacturing site that receives goods and consumes spend (SAP T001W).",
+   "synonyms": [
+    "Site",
+    "WERKS"
+   ],
+   "appClass": "Plant",
+   "edges": [
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Organizational Unit"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is ordered for",
+     "direction": "in",
+     "node": "Purchase Order Line"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "belongs to",
+     "direction": "out",
+     "node": "Company Code"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_PLANT",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_PLANT",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 6,
+    "truncated": false,
+    "last": 1795547169688,
+    "changedBy": []
+   },
+   "createdOn": 1795547119378,
+   "lastModifiedOn": 1795547119657,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Plant"
+  },
+  {
+   "termId": "122841925509",
+   "name": "Procurement Document",
+   "fqn": "Procure to Pay.Procurement Document",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "Any business document in the procure-to-pay chain, from requisition to payment. Abstract grouping.",
+   "synonyms": [
+    "P2P Document"
+   ],
+   "appClass": "ProcurementDocument",
+   "edges": [
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Purchase Order Line"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Sourcing Event"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "AP Open Item"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Invoice Capture"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Supplier Invoice"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Contract"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Requisition"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Payment"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Goods Receipt"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_DOCUMENT_CHAIN",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_DOCUMENT_CHAIN",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 12,
+    "truncated": false,
+    "last": 1795547168778,
+    "changedBy": []
+   },
+   "createdOn": 1795547117571,
+   "lastModifiedOn": 1795547117941,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Procurement%20Document"
+  },
+  {
+   "termId": "122841925829",
+   "name": "Purchase Order Line",
+   "fqn": "Procure to Pay.Purchase Order Line",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "One item of a purchase order: what was ordered, from whom, for which plant, at what price, and how much is still open.",
+   "synonyms": [
+    "PO Line",
+    "PO Item",
+    "EKPO"
+   ],
+   "appClass": "PurchaseOrderLine",
+   "edges": [
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is placed with",
+     "direction": "out",
+     "node": "Supplier"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is measured on",
+     "direction": "in",
+     "node": "Open Commitment"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "bills",
+     "direction": "in",
+     "node": "Supplier Invoice"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is ordered for",
+     "direction": "out",
+     "node": "Plant"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is released against",
+     "direction": "out",
+     "node": "Contract"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is converted to",
+     "direction": "in",
+     "node": "Requisition"
+    },
+    {
+     "type": "CLASSIFIES",
+     "label": null,
+     "direction": "in",
+     "node": "Material Group"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "receives",
+     "direction": "in",
+     "node": "Goods Receipt"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_PO_LINE",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_PO_LINE",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 12,
+    "truncated": false,
+    "last": 1795547172299,
+    "changedBy": []
+   },
+   "createdOn": 1795547122767,
+   "lastModifiedOn": 1795547122991,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Purchase%20Order%20Line"
+  },
+  {
+   "termId": "122841925581",
+   "name": "Requisition",
+   "fqn": "Procure to Pay.Requisition",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A request to buy, raised in SAP or the procurement suite, approved and converted to a purchase order.",
+   "synonyms": [
+    "Purchase Requisition",
+    "PR",
+    "EBAN"
+   ],
+   "appClass": "Requisition",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "is converted to",
+     "direction": "out",
+     "node": "Purchase Order Line"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_REQUISITION",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_REQUISITION",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 5,
+    "truncated": false,
+    "last": 1795547172060,
+    "changedBy": []
+   },
+   "createdOn": 1795547122316,
+   "lastModifiedOn": 1795547122500,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Requisition"
+  },
+  {
+   "termId": "122841925701",
+   "name": "Sourcing Event",
+   "fqn": "Procure to Pay.Sourcing Event",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A competitive sourcing event (RFQ, auction) that awards business and produces a contract.",
+   "synonyms": [
+    "RFQ",
+    "Auction",
+    "Sourcing Project"
+   ],
+   "appClass": "SourcingEvent",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "awards",
+     "direction": "out",
+     "node": "Contract"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_SOURCING_EVENT",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_SOURCING_EVENT",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 5,
+    "truncated": false,
+    "last": 1795547170549,
+    "changedBy": []
+   },
+   "createdOn": 1795547120656,
+   "lastModifiedOn": 1795547121326,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Sourcing%20Event"
+  },
+  {
+   "termId": "122841925577",
+   "name": "Spend Category",
+   "fqn": "Procure to Pay.Spend Category",
+   "kind": "DIMENSION",
+   "status": "ACTIVE",
+   "description": "Top-level spend category: Components, Raw materials, Services, MRO, Packaging.",
+   "synonyms": [
+    "Category"
+   ],
+   "appClass": "SpendCategory",
+   "edges": [
+    {
+     "type": "CLASSIFIES",
+     "label": null,
+     "direction": "out",
+     "node": "Material Group"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Spend Classification"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_SPEND_CATEGORY",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_SPEND_CATEGORY",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 5,
+    "truncated": false,
+    "last": 1795547169986,
+    "changedBy": []
+   },
+   "createdOn": 1795547119828,
+   "lastModifiedOn": 1795547120006,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Spend%20Category"
+  },
+  {
+   "termId": "122841925573",
+   "name": "Spend Classification",
+   "fqn": "Procure to Pay.Spend Classification",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A way of classifying what is bought. Abstract grouping of spend categories and material groups.",
+   "synonyms": [
+    "Spend Taxonomy"
+   ],
+   "appClass": "SpendClassification",
+   "edges": [
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Material Group"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Spend Category"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 4,
+    "truncated": false,
+    "last": 1795547159298,
+    "changedBy": []
+   },
+   "createdOn": 1795547118191,
+   "lastModifiedOn": 1795547118438,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Spend%20Classification"
+  },
+  {
+   "termId": "122841925449",
+   "name": "Supplier",
+   "fqn": "Procure to Pay.Supplier",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A golden supplier record: one supplier across every ERP vendor record that represents it, with its risk, sanctions, ESG and performance profile.",
+   "synonyms": [
+    "Vendor",
+    "Golden Supplier"
+   ],
+   "appClass": "Supplier",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "is held by",
+     "direction": "in",
+     "node": "Contract"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is placed with",
+     "direction": "in",
+     "node": "Purchase Order Line"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Party"
+    },
+    {
+     "type": "CLASSIFIES",
+     "label": null,
+     "direction": "in",
+     "node": "Supplier Risk Level"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is measured on",
+     "direction": "in",
+     "node": "Supplier OTIF"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_SUPPLIER",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_SUPPLIER",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    },
+    {
+     "object": "V_SUPPLY_FLOW",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.V_SUPPLY_FLOW",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 9,
+    "truncated": false,
+    "last": 1795547169291,
+    "changedBy": []
+   },
+   "createdOn": 1795547118570,
+   "lastModifiedOn": 1795547118776,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Supplier"
+  },
+  {
+   "termId": "122841925957",
+   "name": "Supplier Invoice",
+   "fqn": "Procure to Pay.Supplier Invoice",
+   "kind": "ENTITY",
+   "status": "ACTIVE",
+   "description": "A supplier invoice posted in SAP and three-way matched to its purchase order and receipt.",
+   "synonyms": [
+    "Vendor Invoice",
+    "RBKP"
+   ],
+   "appClass": "SupplierInvoice",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "bills",
+     "direction": "out",
+     "node": "Purchase Order Line"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is open for",
+     "direction": "in",
+     "node": "AP Open Item"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "settles",
+     "direction": "in",
+     "node": "Payment"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is posted as",
+     "direction": "in",
+     "node": "Invoice Capture"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
+    }
+   ],
+   "representations": [
+    {
+     "object": "VW_ONT_SUPPLIER_INVOICE",
+     "fqn": "MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_SUPPLIER_INVOICE",
+     "objectType": "View",
+     "role": "DESCRIBES",
+     "validity": "VALID"
+    }
+   ],
+   "history": {
+    "events": 8,
+    "truncated": false,
+    "last": 1795547172923,
+    "changedBy": []
+   },
+   "createdOn": 1795547124406,
+   "lastModifiedOn": 1795547124600,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Supplier%20Invoice"
+  },
+  {
+   "termId": "122841925961",
+   "name": "Supplier OTIF",
+   "fqn": "Procure to Pay.Supplier OTIF",
+   "kind": "METRIC",
+   "status": "ACTIVE",
+   "description": "Share of eligible purchase order lines received in full by the requested delivery date.",
+   "synonyms": [
+    "On Time In Full"
+   ],
+   "appClass": "SupplierOTIF",
+   "edges": [
+    {
+     "type": "CUSTOM",
+     "label": "is measured on",
+     "direction": "out",
+     "node": "Supplier"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 3,
+    "truncated": false,
+    "last": 1795547168552,
+    "changedBy": []
+   },
+   "createdOn": 1795547128072,
+   "lastModifiedOn": 1795547128415,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Supplier%20OTIF"
+  },
+  {
+   "termId": "122841926021",
+   "name": "Supplier Risk Level",
+   "fqn": "Procure to Pay.Supplier Risk Level",
+   "kind": "DIMENSION",
+   "status": "ACTIVE",
+   "description": "Governed supplier risk tier (LOW, MEDIUM, HIGH, CRITICAL) from financial stress, failure score, sanctions and adverse media.",
+   "synonyms": [
+    "Risk Tier"
+   ],
+   "appClass": "SupplierRiskLevel",
+   "edges": [
+    {
+     "type": "CLASSIFIES",
+     "label": null,
+     "direction": "out",
+     "node": "Supplier"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 3,
+    "truncated": false,
+    "last": 1795547163421,
+    "changedBy": []
+   },
+   "createdOn": 1795547125802,
+   "lastModifiedOn": 1795547126043,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Supplier%20Risk%20Level"
+  }
+ ],
+ "relationships": [
+  {
+   "source": "Contract",
+   "target": "Supplier",
+   "type": "CUSTOM",
+   "label": "is held by"
+  },
+  {
+   "source": "Purchase Order Line",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Material Group",
+   "target": "Spend Classification",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Plant",
+   "target": "Organizational Unit",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Purchase Order Line",
+   "target": "Supplier",
+   "type": "CUSTOM",
+   "label": "is placed with"
+  },
+  {
+   "source": "Sourcing Event",
+   "target": "Contract",
+   "type": "CUSTOM",
+   "label": "awards"
+  },
+  {
+   "source": "Sourcing Event",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Open Commitment",
+   "target": "Purchase Order Line",
+   "type": "CUSTOM",
+   "label": "is measured on"
+  },
+  {
+   "source": "Supplier Invoice",
+   "target": "Purchase Order Line",
+   "type": "CUSTOM",
+   "label": "bills"
+  },
+  {
+   "source": "AP Open Item",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Company Code",
+   "target": "Organizational Unit",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Purchase Order Line",
+   "target": "Plant",
+   "type": "CUSTOM",
+   "label": "is ordered for"
+  },
+  {
+   "source": "Purchase Order Line",
+   "target": "Contract",
+   "type": "CUSTOM",
+   "label": "is released against"
+  },
+  {
+   "source": "Spend Category",
+   "target": "Material Group",
+   "type": "CLASSIFIES",
+   "label": null
+  },
+  {
+   "source": "Requisition",
+   "target": "Purchase Order Line",
+   "type": "CUSTOM",
+   "label": "is converted to"
+  },
+  {
+   "source": "AP Open Item",
+   "target": "Supplier Invoice",
+   "type": "CUSTOM",
+   "label": "is open for"
+  },
+  {
+   "source": "Discount at Risk",
+   "target": "AP Open Item",
+   "type": "CUSTOM",
+   "label": "is measured on"
+  },
+  {
+   "source": "Supplier",
+   "target": "Party",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Plant",
+   "target": "Company Code",
+   "type": "CUSTOM",
+   "label": "belongs to"
+  },
+  {
+   "source": "Payment",
+   "target": "Supplier Invoice",
+   "type": "CUSTOM",
+   "label": "settles"
+  },
+  {
+   "source": "Invoice Capture",
+   "target": "Supplier Invoice",
+   "type": "CUSTOM",
+   "label": "is posted as"
+  },
+  {
+   "source": "Spend Category",
+   "target": "Spend Classification",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Invoice Capture",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Supplier Invoice",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Material Group",
+   "target": "Purchase Order Line",
+   "type": "CLASSIFIES",
+   "label": null
+  },
+  {
+   "source": "Contract",
+   "target": "Material Group",
+   "type": "CUSTOM",
+   "label": "covers"
+  },
+  {
+   "source": "Contract",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Requisition",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Payment",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Goods Receipt",
+   "target": "Purchase Order Line",
+   "type": "CUSTOM",
+   "label": "receives"
+  },
+  {
+   "source": "Goods Receipt",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Supplier Risk Level",
+   "target": "Supplier",
+   "type": "CLASSIFIES",
+   "label": null
+  },
+  {
+   "source": "Supplier OTIF",
+   "target": "Supplier",
+   "type": "CUSTOM",
+   "label": "is measured on"
+  }
+ ]
+}

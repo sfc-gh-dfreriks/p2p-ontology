@@ -1,0 +1,10 @@
+{
+ "check": "definition",
+ "question": "What is Open Commitment and how is it calculated?",
+ "agent": "MFG_PROCURE_TO_PAY.ONTOLOGY.P2P_ONTOLOGY_AGENT",
+ "tools": [
+  "business_ontology",
+  "system_execute_sql"
+ ],
+ "answer": "**Procure to Pay.Open Commitment** is a governed metric. It's the dollar value ordered on purchase order lines that hasn't been invoiced yet.\n\n| Attribute | Value |\n|---|---|\n| Domain-qualified name | Procure to Pay.Open Commitment |\n| Kind | METRIC (status: ACTIVE) |\n| Definition | Value ordered on purchase order lines that has not yet been invoiced, in USD. |\n| Formula | `SUM(OPEN_COMMITMENT_USD)` |\n| Formula source | MFG_PROCURE_TO_PAY.GOLD.FCT_PO_LINE |\n| Synonyms | Open PO Value |\n| Related concept | It \"is measured on\" **Procure to Pay.Purchase Order Line** (an entity; synonyms PO Line, PO Item, EKPO) |\n| Semantic view measure | `PO_LINES.OPEN_COMMITMENTS_USD` in MFG_PROCURE_TO_PAY.SEMANTIC.PROCURE_TO_PAY |\n\n**How it's calculated:** Each PO line has an open-commitment amount in USD. That's the part of the ordered value that hasn't been invoiced. The metric adds those amounts up across whichever lines are in scope, such as a company code, supplier, plant or period.\n\nThis is not the same as **AP Open Item** (an unpaid payable). Open commitment covers what's been ordered but not invoiced. Open AP covers what's been invoiced but not paid.\n\nI can pull the current open commitment broken down by company code, supplier or category if you'd like."
+}

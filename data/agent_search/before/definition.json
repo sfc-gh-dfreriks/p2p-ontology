@@ -1,0 +1,10 @@
+{
+ "check": "definition",
+ "question": "What is Open Commitment and how is it calculated?",
+ "agent": "MFG_PROCURE_TO_PAY.AGENTS.PROCURE_TO_PAY_ANALYST",
+ "tools": [
+  "query_procure_to_pay",
+  "system_execute_sql"
+ ],
+ "answer": "Open commitment is the value of what has been ordered on purchase orders but not yet invoiced. Across Meridian Industrial it currently comes to **about $19.8M**, which is roughly 4.9% of the $407.3M in total PO spend.\n\n**How it's calculated**\n- **Line level:** each PO line stores `open_commitment_usd`, which is the line's net PO value minus the amount invoiced against it so far. All amounts are in USD, converted at the exchange rate of the PO month.\n- **Metric level:** Open Commitments (USD) is the sum of that value across PO lines. You can filter or group it by company, category, supplier, plant, spend type (direct or indirect) or PO month.\n- **What it tells you:** it's money already promised to suppliers that hasn't become a payable yet. When an invoice is posted, that amount moves out of open commitment and into accounts payable, where it is tracked separately.\n- **How it differs from similar measures:**\n  - It isn't the same as **past-due open PO lines**, which are lines whose delivery date has passed but that haven't been fully received. That's a delivery measure, not an invoicing one.\n  - It isn't the same as **open requisitions**, which are needs still waiting for approval or a PO, so no commitment exists yet.\n\n**Current breakdown by company**\n\nThe US carries the most at $7.9M, followed by Germany at $6.6M. Mexico has the smallest share of its spend still open, at 3.5%.\n\n\n\nAll data is synthetic."
+}

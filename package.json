@@ -1,0 +1,24 @@
+{
+  "name": "p2p-ontology",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "bake": "python3 tools/bake_static.py",
+    "build:static": "cd client && VITE_STATIC=1 npx vite build --outDir dist-static",
+    "preview:static": "cd client/dist-static && python3 -m http.server 8899",
+    "export-network": "python3 tools/export_ontology_network.py",
+    "build-land": "python3 tools/build_land_geojson.py",
+    "docs-word": "python3 tools/build_docs_docx.py",
+    "video": "python3 tools/video/build.py",
+    "refresh": "python3 tools/refresh_all.py"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

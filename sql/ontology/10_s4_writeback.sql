@@ -1,0 +1,531 @@
+-- S/4HANA writeback for the Procure to Pay supplier-risk mitigation plan.
+--
+-- The mitigation plan moves material-group volume off a failed or sanctioned
+-- supplier to a contracted alternate, and blocks payment to suppliers that must
+-- not be paid. In S/4HANA that is three transactional operations:
+--   1. Create Purchase Order          - POST A_PurchaseOrder (EKKO/EKPO) with the alternate,
+--                                       referencing its outline agreement (EKPO-KONNR)
+--   2. Flag PO Item for Deletion      - PATCH A_PurchaseOrderItem.PurchasingDocumentDeletionCode = 'L'
+--                                       (EKPO-LOEKZ) on the failed supplier's open items
+--   3. Set Supplier Payment Block     - PATCH A_SupplierCompany.PaymentBlockingReason (LFB1-ZAHLS)
+--
+-- This schema SIMULATES the S/4HANA system (S4H, client 100): mirror tables for the
+-- documents, change documents shaped like CDHDR/CDPOS, and an outbox holding the
+-- OData call S/4 would receive with a simulated response. Nothing here connects to a
+-- real S/4HANA system.
+--
+-- Governance follows the Action-node pattern: the Business Ontology holds each
+-- operation's contract, the change request checks the criteria against live data,
+-- and these procedures are the only way to write. Every write needs an APPROVED
+-- change request, so a procedure called directly, bypassing the app, refuses.
+--
+--   propose --> SUBMITTED --approve--> APPROVED --post--> POSTING --> POSTED --reverse--> REVERSED
+--                        \--reject--> REJECTED
+--
+-- Deploy with tools/deploy_writeback.py (procedure bodies contain semicolons).
+
+CREATE SCHEMA IF NOT EXISTS MFG_PROCURE_TO_PAY.S4_WRITEBACK
+  COMMENT = 'SIMULATED S/4HANA (S4H client 100) writeback target for the P2P mitigation plan: PO and supplier mirrors, change documents, OData outbox, change requests and approvals.';
+USE SCHEMA MFG_PROCURE_TO_PAY.S4_WRITEBACK;
+
+-- ---------------------------------------------------------------- roles
+CREATE ROLE IF NOT EXISTS P2P_RECOVERY_PLANNER COMMENT = 'May propose procurement change requests against S/4HANA.';
+CREATE ROLE IF NOT EXISTS P2P_RECOVERY_APPROVER COMMENT = 'May approve, post and reverse procurement change requests in S/4HANA.';
+GRANT ROLE P2P_RECOVERY_PLANNER TO ROLE P2P_RECOVERY_APPROVER;
+GRANT ROLE P2P_RECOVERY_APPROVER TO ROLE ACCOUNTADMIN;  -- demo: the app's service role holds both
+GRANT ROLE P2P_RECOVERY_PLANNER TO ROLE ACCOUNTADMIN;
+
+-- ---------------------------------------------------------------- mirrors (seeded by SP_RESET_DEMO)
+CREATE OR REPLACE TABLE S4_PO_HEADER (          -- EKKO
+  EBELN STRING PRIMARY KEY, BSART STRING, LIFNR STRING, GOLDEN_SUPPLIER_ID STRING, SUPPLIER_NAME STRING,
+  BUKRS STRING, EKORG STRING, KONNR STRING, BEDAT DATE, SOURCE_SYSTEM STRING,
+  STATUS STRING,                                -- ACTIVE | DELETED
+  CR_ID STRING, CREATED_BY STRING, CREATED_AT TIMESTAMP_LTZ);
+
+CREATE OR REPLACE TABLE S4_PO_ITEM (            -- EKPO
+  EBELN STRING, EBELP NUMBER, MATKL STRING, WERKS STRING, MENGE NUMBER(18,3), NETPR NUMBER(18,4),
+  NETWR_USD NUMBER(18,2), OPEN_COMMITMENT_USD NUMBER(18,2), KONNR STRING,
+  LOEKZ STRING DEFAULT '',                      -- '' | 'L' deletion indicator
+  CHANGED_BY STRING, CHANGED_AT TIMESTAMP_LTZ,
+  PRIMARY KEY (EBELN, EBELP));
+
+CREATE OR REPLACE TABLE S4_SUPPLIER_COMPANY (   -- LFB1
+  LIFNR STRING, GOLDEN_SUPPLIER_ID STRING, NAME1 STRING, BUKRS STRING, ZTERM STRING,
+  ZAHLS STRING DEFAULT '',                      -- payment block key ('' = free for payment)
+  CHANGED_BY STRING, CHANGED_AT TIMESTAMP_LTZ,
+  PRIMARY KEY (GOLDEN_SUPPLIER_ID, BUKRS));
+
+CREATE OR REPLACE TABLE S4_CONTRACT (           -- EKKO/EKPO, document category K (outline agreement)
+  KONNR STRING PRIMARY KEY, GOLDEN_SUPPLIER_ID STRING, SUPPLIER_NAME STRING, BUKRS STRING,
+  KDATB DATE, KDATE DATE, MATKL ARRAY, KTWRT_USD NUMBER(18,2));
+
+CREATE SEQUENCE IF NOT EXISTS EBELN_SEQ START = 4590000001
+  COMMENT = 'New purchase order numbers; existing POs end at 4500506788.';
+
+CREATE OR REPLACE TABLE S4_CHANGE_DOCUMENT (    -- CDHDR + CDPOS, flattened
+  CHANGENR NUMBER AUTOINCREMENT, OBJECTCLAS STRING, OBJECTID STRING, TABNAME STRING, TABKEY STRING,
+  FNAME STRING, CHNGIND STRING, VALUE_OLD STRING, VALUE_NEW STRING,
+  USERNAME STRING, UDATE TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP(), TCODE STRING, CR_ID STRING, CR_ITEM NUMBER);
+
+CREATE OR REPLACE TABLE S4_API_OUTBOX (         -- the OData call S/4 would receive
+  CALL_ID NUMBER AUTOINCREMENT, CR_ID STRING, CR_ITEM NUMBER, SERVICE STRING, METHOD STRING,
+  RESOURCE_PATH STRING, PAYLOAD VARIANT, HTTP_STATUS NUMBER, RESPONSE VARIANT,
+  SENT_AT TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP());
+
+-- ---------------------------------------------------------------- governance
+CREATE OR REPLACE TABLE PROCUREMENT_CHANGE_REQUEST (
+  CR_ID STRING PRIMARY KEY, SCENARIO STRING, PLAN_HASH STRING, TARGET_SYSTEM STRING DEFAULT 'S4H/100',
+  STATUS STRING, REQUESTED_BY STRING, REQUESTED_AT TIMESTAMP_LTZ,
+  APPROVED_BY STRING, APPROVED_AT TIMESTAMP_LTZ, POSTED_AT TIMESTAMP_LTZ, REVERSED_AT TIMESTAMP_LTZ, REVERSED_BY STRING,
+  SNOWFLAKE_USER STRING, NOTE STRING);
+
+CREATE OR REPLACE TABLE CR_ITEM (
+  CR_ID STRING, CR_ITEM NUMBER, ACTION_NAME STRING, OPERATION STRING, LINE_ID STRING,
+  OBJECT_TYPE STRING, OBJECT_KEY STRING, FIELD STRING, VALUE_BEFORE STRING, VALUE_AFTER STRING,
+  PARAMS VARIANT, CRITERIA VARIANT, ELIGIBLE BOOLEAN, RESULT STRING, S4_DOCUMENT STRING,
+  PRIMARY KEY (CR_ID, CR_ITEM));
+
+CREATE OR REPLACE TABLE CR_APPROVAL (
+  CR_ID STRING, DECISION STRING, APPROVER STRING, ACKNOWLEDGEMENTS VARIANT, CONFIRMATION STRING,
+  COMMENT STRING, SNOWFLAKE_USER STRING, SNOWFLAKE_ROLE STRING, DECIDED_AT TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP());
+
+-- ---------------------------------------------------------------- demo seed
+CREATE OR REPLACE PROCEDURE SP_RESET_DEMO()
+RETURNS STRING LANGUAGE SQL
+COMMENT = 'Reset the simulated S/4HANA system to its seeded state from the ontology views. Clears change requests, change documents and the outbox.'
+EXECUTE AS CALLER
+AS
+$$
+BEGIN
+  TRUNCATE TABLE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_HEADER; TRUNCATE TABLE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM; TRUNCATE TABLE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SUPPLIER_COMPANY;
+  TRUNCATE TABLE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CONTRACT; TRUNCATE TABLE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CHANGE_DOCUMENT; TRUNCATE TABLE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_API_OUTBOX;
+  TRUNCATE TABLE MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST; TRUNCATE TABLE MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM; TRUNCATE TABLE MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_APPROVAL;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_HEADER
+    SELECT PO_ID, 'NB', MAX(ERP_SUPPLIER_ID), MAX(GOLDEN_SUPPLIER_ID), MAX(SUPPLIER_NAME), MAX(COMPANY_CODE),
+           'P' || MAX(COMPANY_CODE), MAX(CONTRACT_ID), MIN(PO_DATE), MAX(SOURCE_SYSTEM), 'ACTIVE', NULL, 'SEED', CURRENT_TIMESTAMP()
+      FROM MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_PO_LINE GROUP BY PO_ID;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM
+    SELECT PO_ID, PO_ITEM::NUMBER, MATERIAL_GROUP, PLANT, QUANTITY, NET_PRICE, NET_VALUE_USD, COALESCE(OPEN_COMMITMENT_USD, 0),
+           CONTRACT_ID, '', 'SEED', CURRENT_TIMESTAMP()
+      FROM MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_PO_LINE;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SUPPLIER_COMPANY
+    -- LFB1-ZAHLS starts free: payment blocks in the AP data sit on single invoices (BSEG-ZLSPR), not on the supplier.
+    WITH sc AS (
+      SELECT GOLDEN_SUPPLIER_ID, COMPANY_CODE, ERP_SUPPLIER_ID AS LIFNR, SUPPLIER_NAME FROM MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_PO_LINE
+      UNION ALL
+      SELECT GOLDEN_SUPPLIER_ID, COMPANY_CODE, NULL, SUPPLIER_NAME FROM MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_AP_OPEN_ITEM)
+    SELECT COALESCE(MAX(sc.LIFNR), sc.GOLDEN_SUPPLIER_ID), sc.GOLDEN_SUPPLIER_ID, MAX(sc.SUPPLIER_NAME), sc.COMPANY_CODE,
+           MAX(s.PAYMENT_TERMS), '', 'SEED', CURRENT_TIMESTAMP()
+      FROM sc
+      LEFT JOIN MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_SUPPLIER s ON s.ENTITY_ID = sc.GOLDEN_SUPPLIER_ID
+     WHERE sc.GOLDEN_SUPPLIER_ID IS NOT NULL AND sc.COMPANY_CODE IS NOT NULL
+     GROUP BY sc.GOLDEN_SUPPLIER_ID, sc.COMPANY_CODE;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CONTRACT
+    SELECT ENTITY_ID, GOLDEN_SUPPLIER_ID, SUPPLIER_NAME, COMPANY_CODE, VALID_FROM, VALID_TO, MATERIAL_GROUPS, TARGET_VALUE
+      FROM MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_CONTRACT;
+  RETURN 'reset: ' || (SELECT COUNT(*) FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM WHERE OPEN_COMMITMENT_USD > 0) || ' open PO items, '
+      || (SELECT COUNT(*) FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SUPPLIER_COMPANY) || ' supplier company codes, '
+      || (SELECT COUNT(*) FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CONTRACT) || ' contracts';
+END;
+$$;
+
+-- ---------------------------------------------------------------- criteria helper
+-- Monthly headroom left on an alternate's contract for a material group and company
+-- code, less purchase orders already created against it in the simulated S/4HANA.
+CREATE OR REPLACE FUNCTION ALTERNATE_HEADROOM(P_SUPPLIER STRING, P_MATKL STRING, P_BUKRS STRING)
+RETURNS FLOAT
+AS $$
+  (SELECT COALESCE(MAX(HEADROOM_USD_MONTH), 0) FROM MFG_PROCURE_TO_PAY.ONTOLOGY.V_ALTERNATE_SUPPLIER
+    WHERE GOLDEN_SUPPLIER_ID = P_SUPPLIER AND MATERIAL_GROUP = P_MATKL AND COMPANY_CODE = P_BUKRS)
+  - (SELECT COALESCE(SUM(i.NETWR_USD), 0)::FLOAT FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM i JOIN MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_HEADER h ON h.EBELN = i.EBELN
+      WHERE h.CR_ID IS NOT NULL AND h.STATUS = 'ACTIVE' AND h.GOLDEN_SUPPLIER_ID = P_SUPPLIER
+        AND i.MATKL = P_MATKL AND h.BUKRS = P_BUKRS)
+$$;
+
+-- ---------------------------------------------------------------- 1. propose (no S/4 writes)
+-- PLAN: MitigationPlan per docs/build/PLAN_CONTRACT.md ({scenario?, reroutes[], paymentBlocks[]}).
+CREATE OR REPLACE PROCEDURE SP_PROPOSE_P2P_CR(PLAN VARIANT, REQUESTED_BY STRING, PLAN_HASH STRING)
+RETURNS VARIANT LANGUAGE SQL
+COMMENT = 'Turn a mitigation plan into a change request: one item per S/4 document change (create PO, flag PO item for deletion, set payment block), with before/after values and every criterion checked against live data. Writes nothing to S/4.'
+EXECUTE AS CALLER
+AS
+$$
+DECLARE
+  cr STRING DEFAULT 'CR-' || TO_VARCHAR(CURRENT_TIMESTAMP(), 'YYYYMMDD-HH24MISS') || '-' || UPPER(RANDSTR(4, RANDOM()));
+  n NUMBER;
+BEGIN
+  IF (NOT IS_ROLE_IN_SESSION('P2P_RECOVERY_PLANNER')) THEN
+    RETURN OBJECT_CONSTRUCT('error', 'Role P2P_RECOVERY_PLANNER is required to propose changes to S/4HANA.');
+  END IF;
+  IF (COALESCE(TRIM(:REQUESTED_BY), '') = '') THEN RETURN OBJECT_CONSTRUCT('error', 'requested_by is required.'); END IF;
+  IF (COALESCE(ARRAY_SIZE(:PLAN:reroutes), 0) + COALESCE(ARRAY_SIZE(:PLAN:paymentBlocks), 0) = 0) THEN
+    RETURN OBJECT_CONSTRUCT('error', 'The plan has no reroutes or payment blocks.');
+  END IF;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST (CR_ID, SCENARIO, PLAN_HASH, STATUS, REQUESTED_BY, REQUESTED_AT, SNOWFLAKE_USER)
+    SELECT :cr, :PLAN:scenario::STRING, :PLAN_HASH, 'SUBMITTED', :REQUESTED_BY, CURRENT_TIMESTAMP(), CURRENT_USER();
+
+  -- Reroutes with everything their criteria need, checked against the mirrors and the ontology.
+  CREATE OR REPLACE TEMPORARY TABLE _rr AS
+  WITH f AS (
+    SELECT index AS SEQ, value:line_id::STRING AS LINE_ID,
+           value:fromSupplierId::STRING AS FROM_SUP, value:fromSupplierName::STRING AS FROM_NAME,
+           value:toSupplierId::STRING AS TO_SUP, value:toSupplierName::STRING AS TO_NAME,
+           value:plant::STRING AS PLANT, value:companyCode::STRING AS BUKRS, value:materialGroup::STRING AS MATKL,
+           value:contractId::STRING AS KONNR, COALESCE(value:renewalNeeded::BOOLEAN, FALSE) AS RENEWAL,
+           ROUND(value:openCommitmentMoved::NUMBER(18,2), 2) AS VAL
+      FROM TABLE(FLATTEN(INPUT => :PLAN:reroutes)))
+  SELECT f.*,
+         COALESCE(k.GOLDEN_SUPPLIER_ID = f.TO_SUP AND k.BUKRS = f.BUKRS, FALSE) AS K_OK,
+         COALESCE(k.KDATE >= CURRENT_DATE() AND k.KDATB <= CURRENT_DATE(), FALSE) AS K_ACTIVE, k.KDATE,
+         COALESCE(s.SANCTIONS_HIT, TRUE) AS SANCTIONED,
+         sc.GOLDEN_SUPPLIER_ID IS NOT NULL AS IN_BUKRS, sc.LIFNR, COALESCE(sc.ZAHLS, '') AS TO_ZAHLS,
+         MFG_PROCURE_TO_PAY.S4_WRITEBACK.ALTERNATE_HEADROOM(f.TO_SUP, f.MATKL, f.BUKRS) AS HEADROOM,
+         SUM(f.VAL) OVER (PARTITION BY f.TO_SUP, f.MATKL, f.BUKRS ORDER BY f.SEQ ROWS UNBOUNDED PRECEDING) AS CUM_VAL,
+         a.AVG_CONTRACT_PRICE AS PRICE
+    FROM f
+    LEFT JOIN MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CONTRACT k ON k.KONNR = f.KONNR
+    LEFT JOIN MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_SUPPLIER s ON s.ENTITY_ID = f.TO_SUP
+    LEFT JOIN MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SUPPLIER_COMPANY sc ON sc.GOLDEN_SUPPLIER_ID = f.TO_SUP AND sc.BUKRS = f.BUKRS
+    LEFT JOIN MFG_PROCURE_TO_PAY.ONTOLOGY.V_ALTERNATE_SUPPLIER a ON a.GOLDEN_SUPPLIER_ID = f.TO_SUP AND a.MATERIAL_GROUP = f.MATKL AND a.COMPANY_CODE = f.BUKRS;
+
+  -- Open items of the failed supplier on each rerouted line (first reroute wins if a line is split).
+  CREATE OR REPLACE TEMPORARY TABLE _del AS
+  SELECT r.SEQ, r.LINE_ID, r.FROM_SUP, r.FROM_NAME, r.TO_NAME, r.PLANT, r.MATKL, i.EBELN, i.EBELP, i.LOEKZ, i.OPEN_COMMITMENT_USD
+    FROM _rr r
+    JOIN MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_HEADER h ON h.GOLDEN_SUPPLIER_ID = r.FROM_SUP AND h.STATUS = 'ACTIVE'
+    JOIN MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM i ON i.EBELN = h.EBELN AND i.WERKS = r.PLANT AND i.MATKL = r.MATKL AND i.OPEN_COMMITMENT_USD > 0
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY i.EBELN, i.EBELP ORDER BY r.SEQ) = 1;
+
+  -- Items are ordered per reroute: create the replacement PO first, then flag the old items.
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM
+    SELECT :cr, ROW_NUMBER() OVER (ORDER BY SEQ, K, EBELN, EBELP), ACTION_NAME, OPERATION, LINE_ID, OBJECT_TYPE, OBJECT_KEY,
+           FIELD, VALUE_BEFORE, VALUE_AFTER, PARAMS, CRITERIA, ELIGIBLE, NULL, NULL
+      FROM (
+        SELECT SEQ, 0 AS K, '' AS EBELN, 0 AS EBELP, 'Create Purchase Order' AS ACTION_NAME, 'CREATE_PO' AS OPERATION, LINE_ID,
+               'Purchase Order' AS OBJECT_TYPE, '(new)' AS OBJECT_KEY, 'Purchase order (EKKO/EKPO)' AS FIELD, NULL AS VALUE_BEFORE,
+               TO_NAME || ' · ' || MATKL || ' @ ' || PLANT || ' · USD ' || TO_VARCHAR(VAL, '999,999,990.00') || ' vs contract ' || COALESCE(KONNR, '?') AS VALUE_AFTER,
+               OBJECT_CONSTRUCT('supplier', TO_SUP, 'supplier_name', TO_NAME, 'lifnr', LIFNR, 'contract', KONNR, 'plant', PLANT,
+                                'company_code', BUKRS, 'material_group', MATKL, 'value', VAL, 'net_price', PRICE,
+                                'renewal_needed', RENEWAL, 'replaces_supplier', FROM_SUP, 'cr_id', :cr) AS PARAMS,
+               ARRAY_CONSTRUCT(
+                 OBJECT_CONSTRUCT('criterion', 'Contract ' || COALESCE(KONNR, '?') || ' belongs to ' || COALESCE(TO_NAME, TO_SUP) || ' in company code ' || BUKRS, 'pass', K_OK),
+                 OBJECT_CONSTRUCT('criterion', 'Contract is active' || IFF(RENEWAL, ' or flagged for renewal', '') || ' (valid to ' || COALESCE(KDATE::STRING, '?') || ')', 'pass', K_ACTIVE OR RENEWAL),
+                 OBJECT_CONSTRUCT('criterion', 'Alternate supplier is not sanctioned', 'pass', NOT SANCTIONED),
+                 OBJECT_CONSTRUCT('criterion', 'Alternate supplier exists in company code ' || BUKRS, 'pass', IN_BUKRS),
+                 OBJECT_CONSTRUCT('criterion', 'Alternate supplier is not payment-blocked in ' || BUKRS, 'pass', TO_ZAHLS = ''),
+                 OBJECT_CONSTRUCT('criterion', 'Value fits contract headroom (USD ' || TO_VARCHAR(ROUND(HEADROOM), '999,999,990') || '/month free)', 'pass', CUM_VAL <= HEADROOM AND VAL > 0)) AS CRITERIA,
+               K_OK AND (K_ACTIVE OR RENEWAL) AND NOT SANCTIONED AND IN_BUKRS AND TO_ZAHLS = '' AND CUM_VAL <= HEADROOM AND VAL > 0 AS ELIGIBLE
+          FROM _rr
+        UNION ALL
+        SELECT SEQ, 1, EBELN, EBELP, 'Flag PO Item for Deletion', 'FLAG_PO_ITEM_DELETION', LINE_ID,
+               'Purchase Order Item', EBELN || '/' || EBELP, 'Deletion indicator (EKPO-LOEKZ)', LOEKZ, 'L',
+               OBJECT_CONSTRUCT('purchase_order', EBELN, 'item', EBELP, 'supplier', FROM_SUP, 'supplier_name', FROM_NAME,
+                                'plant', PLANT, 'material_group', MATKL, 'open_commitment_usd', OPEN_COMMITMENT_USD, 'cr_id', :cr),
+               ARRAY_CONSTRUCT(
+                 OBJECT_CONSTRUCT('criterion', 'PO item is open (USD ' || TO_VARCHAR(OPEN_COMMITMENT_USD, '999,999,990.00') || ' not yet delivered or invoiced)', 'pass', OPEN_COMMITMENT_USD > 0),
+                 OBJECT_CONSTRUCT('criterion', 'PO item is not already flagged for deletion', 'pass', LOEKZ = '')),
+               OPEN_COMMITMENT_USD > 0 AND LOEKZ = ''
+          FROM _del);
+
+  SELECT COALESCE(MAX(CR_ITEM), 0) INTO :n FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM WHERE CR_ID = :cr;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM
+    WITH b AS (
+      SELECT p.index AS PSEQ, c.index AS CSEQ, p.value:supplierId::STRING AS SUP, p.value:supplierName::STRING AS SUP_NAME,
+             p.value:reason::STRING AS REASON, p.value:openApUsd::NUMBER(18,2) AS OPEN_AP, c.value::STRING AS BUKRS
+        FROM TABLE(FLATTEN(INPUT => :PLAN:paymentBlocks)) p, TABLE(FLATTEN(INPUT => p.value:companyCodes)) c),
+    x AS (
+      SELECT b.*, sc.LIFNR, sc.ZAHLS, sc.BUKRS IS NOT NULL AS IN_BUKRS, COALESCE(s.SANCTIONS_HIT, FALSE) AS SANCTIONED,
+             b.REASON IN ('SANCTIONS', 'SUPPLIER_FAILURE') AND (b.REASON <> 'SANCTIONS' OR COALESCE(s.SANCTIONS_HIT, FALSE)) AS REASON_OK
+        FROM b
+        LEFT JOIN MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SUPPLIER_COMPANY sc ON sc.GOLDEN_SUPPLIER_ID = b.SUP AND sc.BUKRS = b.BUKRS
+        LEFT JOIN MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_SUPPLIER s ON s.ENTITY_ID = b.SUP)
+    SELECT :cr, :n + ROW_NUMBER() OVER (ORDER BY PSEQ, CSEQ), 'Set Supplier Payment Block', 'SET_PAYMENT_BLOCK', NULL,
+           'Supplier Company Code', SUP || '/' || BUKRS, 'Payment block (LFB1-ZAHLS)', ZAHLS, 'A',
+           OBJECT_CONSTRUCT('supplier', SUP, 'supplier_name', SUP_NAME, 'lifnr', LIFNR, 'company_code', BUKRS,
+                            'block', 'A', 'reason', REASON, 'open_ap_usd', OPEN_AP, 'cr_id', :cr),
+           ARRAY_CONSTRUCT(
+             OBJECT_CONSTRUCT('criterion', 'Supplier exists in company code ' || BUKRS, 'pass', IN_BUKRS),
+             OBJECT_CONSTRUCT('criterion', 'Supplier is not already payment-blocked', 'pass', COALESCE(ZAHLS, '') = ''),
+             OBJECT_CONSTRUCT('criterion', 'Reason is ' || COALESCE(REASON, '?') || IFF(REASON = 'SANCTIONS', ' (sanctions hit: ' || SANCTIONED::STRING || ')', ''),
+                              'pass', REASON_OK)),
+           IN_BUKRS AND COALESCE(ZAHLS, '') = '' AND REASON_OK, NULL, NULL
+      FROM x;
+
+  RETURN (SELECT OBJECT_CONSTRUCT('cr_id', :cr, 'items', COUNT(*), 'eligible', COUNT_IF(ELIGIBLE),
+                                  'create_po', COUNT_IF(OPERATION = 'CREATE_PO'), 'flag_deletion', COUNT_IF(OPERATION = 'FLAG_PO_ITEM_DELETION'),
+                                  'payment_blocks', COUNT_IF(OPERATION = 'SET_PAYMENT_BLOCK'))
+            FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM WHERE CR_ID = :cr);
+END;
+$$;
+
+-- ---------------------------------------------------------------- 2. approve or reject
+CREATE OR REPLACE PROCEDURE SP_DECIDE_CR(CR_ID STRING, DECISION STRING, APPROVER STRING, ACKS VARIANT, CONFIRMATION STRING, COMMENT STRING)
+RETURNS VARIANT LANGUAGE SQL
+COMMENT = 'Approve or reject a submitted procurement change request. Approval needs role P2P_RECOVERY_APPROVER, an approver other than the requester, all three acknowledgements and the confirmation phrase POST TO S4HANA.'
+EXECUTE AS CALLER
+AS
+$$
+DECLARE st STRING; req STRING;
+BEGIN
+  SELECT MAX(STATUS), MAX(REQUESTED_BY) INTO :st, :req FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST WHERE CR_ID = :CR_ID;
+  IF (st IS NULL) THEN RETURN OBJECT_CONSTRUCT('error', 'Change request ' || :CR_ID || ' not found.'); END IF;
+  IF (st <> 'SUBMITTED') THEN RETURN OBJECT_CONSTRUCT('error', 'Change request is ' || st || ', not SUBMITTED.'); END IF;
+  IF (NOT IS_ROLE_IN_SESSION('P2P_RECOVERY_APPROVER')) THEN
+    RETURN OBJECT_CONSTRUCT('error', 'Role P2P_RECOVERY_APPROVER is required to decide on S/4HANA changes.');
+  END IF;
+  IF (COALESCE(TRIM(:APPROVER), '') = '' OR UPPER(TRIM(:APPROVER)) = UPPER(TRIM(req))) THEN
+    RETURN OBJECT_CONSTRUCT('error', 'Segregation of duties: the approver must be named and must not be the requester (' || req || ').');
+  END IF;
+  IF (:DECISION NOT IN ('APPROVE', 'REJECT')) THEN RETURN OBJECT_CONSTRUCT('error', 'Decision must be APPROVE or REJECT.'); END IF;
+  IF (:DECISION = 'APPROVE') THEN
+    IF (COALESCE(ARRAY_SIZE(:ACKS), 0) < 3 OR NOT ARRAY_CONTAINS('reviewed'::VARIANT, :ACKS)
+        OR NOT ARRAY_CONTAINS('transactional'::VARIANT, :ACKS) OR NOT ARRAY_CONTAINS('recorded'::VARIANT, :ACKS)) THEN
+      RETURN OBJECT_CONSTRUCT('error', 'All three acknowledgements are required.');
+    END IF;
+    IF (COALESCE(:CONFIRMATION, '') <> 'POST TO S4HANA') THEN
+      RETURN OBJECT_CONSTRUCT('error', 'Type POST TO S4HANA exactly to confirm.');
+    END IF;
+  END IF;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_APPROVAL (CR_ID, DECISION, APPROVER, ACKNOWLEDGEMENTS, CONFIRMATION, COMMENT, SNOWFLAKE_USER, SNOWFLAKE_ROLE)
+    SELECT :CR_ID, :DECISION, :APPROVER, :ACKS, :CONFIRMATION, :COMMENT, CURRENT_USER(), CURRENT_ROLE();
+  UPDATE MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST
+     SET STATUS = IFF(:DECISION = 'APPROVE', 'APPROVED', 'REJECTED'), APPROVED_BY = :APPROVER, APPROVED_AT = CURRENT_TIMESTAMP()
+   WHERE CR_ID = :CR_ID;
+  RETURN OBJECT_CONSTRUCT('cr_id', :CR_ID, 'status', IFF(:DECISION = 'APPROVE', 'APPROVED', 'REJECTED'));
+END;
+$$;
+
+-- ---------------------------------------------------------------- Action implementations
+-- Each refuses unless its change request is being posted and the call matches an
+-- approved, eligible item, then re-checks its criteria against the current state.
+CREATE OR REPLACE PROCEDURE S4_CREATE_PURCHASE_ORDER(CR_ID STRING, CR_ITEM NUMBER, SUPPLIER STRING, CONTRACT STRING, PLANT STRING,
+                                                     COMPANY_CODE STRING, MATERIAL_GROUP STRING, VALUE NUMBER(18,2))
+RETURNS STRING LANGUAGE SQL
+COMMENT = 'Action "Create Purchase Order": POST A_PurchaseOrder on API_PURCHASEORDER_PROCESS_SRV in S/4HANA. Requires a change request in POSTING state.'
+EXECUTE AS CALLER
+AS
+$$
+DECLARE st STRING; ok BOOLEAN; user_ STRING; p VARIANT; head NUMBER; sanc BOOLEAN; kok BOOLEAN; inb BOOLEAN; po STRING; lifnr STRING; price NUMBER(18,4); qty NUMBER(18,3);
+BEGIN
+  SELECT MAX(STATUS), MAX(APPROVED_BY) INTO :st, :user_ FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST WHERE CR_ID = :CR_ID;
+  IF (COALESCE(st, '') <> 'POSTING') THEN RETURN 'REFUSED: change request ' || :CR_ID || ' is not approved for posting'; END IF;
+  SELECT COUNT(*) > 0, MAX(PARAMS) INTO :ok, :p FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM
+   WHERE CR_ID = :CR_ID AND CR_ITEM = :CR_ITEM AND OPERATION = 'CREATE_PO' AND ELIGIBLE AND RESULT IS NULL
+     AND PARAMS:supplier::STRING = :SUPPLIER AND PARAMS:contract::STRING = :CONTRACT AND PARAMS:plant::STRING = :PLANT
+     AND PARAMS:company_code::STRING = :COMPANY_CODE AND PARAMS:material_group::STRING = :MATERIAL_GROUP AND PARAMS:value::NUMBER(18,2) = :VALUE;
+  IF (NOT ok) THEN RETURN 'REFUSED: call does not match an approved change request item'; END IF;
+  SELECT COUNT(*) > 0 INTO :kok FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CONTRACT
+   WHERE KONNR = :CONTRACT AND GOLDEN_SUPPLIER_ID = :SUPPLIER AND BUKRS = :COMPANY_CODE
+     AND (KDATE >= CURRENT_DATE() OR :p:renewal_needed::BOOLEAN);
+  IF (NOT kok) THEN RETURN 'REFUSED: contract ' || :CONTRACT || ' is not valid for this supplier and company code'; END IF;
+  SELECT COALESCE(MAX(SANCTIONS_HIT), TRUE) INTO :sanc FROM MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_SUPPLIER WHERE ENTITY_ID = :SUPPLIER;
+  IF (sanc) THEN RETURN 'REFUSED: supplier ' || :SUPPLIER || ' has a sanctions hit'; END IF;
+  SELECT COUNT(*) > 0, MAX(LIFNR) INTO :inb, :lifnr FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SUPPLIER_COMPANY WHERE GOLDEN_SUPPLIER_ID = :SUPPLIER AND BUKRS = :COMPANY_CODE AND ZAHLS = '';
+  IF (NOT inb) THEN RETURN 'REFUSED: supplier is not open for business in company code ' || :COMPANY_CODE; END IF;
+  SELECT MFG_PROCURE_TO_PAY.S4_WRITEBACK.ALTERNATE_HEADROOM(:SUPPLIER, :MATERIAL_GROUP, :COMPANY_CODE) INTO :head;
+  IF (:VALUE > head) THEN RETURN 'REFUSED: contract headroom is USD ' || ROUND(head) || ', USD ' || :VALUE || ' requested'; END IF;
+
+  price := GREATEST(COALESCE(:p:net_price::NUMBER(18,4), 1), 0.01);
+  qty := ROUND(:VALUE / price, 0);
+  SELECT TO_VARCHAR(MFG_PROCURE_TO_PAY.S4_WRITEBACK.EBELN_SEQ.NEXTVAL) INTO :po;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_HEADER (EBELN, BSART, LIFNR, GOLDEN_SUPPLIER_ID, SUPPLIER_NAME, BUKRS, EKORG, KONNR, BEDAT, SOURCE_SYSTEM, STATUS, CR_ID, CREATED_BY, CREATED_AT)
+    SELECT :po, 'NB', :lifnr, :SUPPLIER, :p:supplier_name::STRING, :COMPANY_CODE, 'P' || :COMPANY_CODE, :CONTRACT, CURRENT_DATE(), 'SAP S/4HANA', 'ACTIVE', :CR_ID, :user_, CURRENT_TIMESTAMP();
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM (EBELN, EBELP, MATKL, WERKS, MENGE, NETPR, NETWR_USD, OPEN_COMMITMENT_USD, KONNR, LOEKZ, CHANGED_BY, CHANGED_AT)
+    SELECT :po, 10, :MATERIAL_GROUP, :PLANT, :qty, :price, :VALUE, :VALUE, :CONTRACT, '', :user_, CURRENT_TIMESTAMP();
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CHANGE_DOCUMENT (OBJECTCLAS, OBJECTID, TABNAME, TABKEY, FNAME, CHNGIND, VALUE_OLD, VALUE_NEW, USERNAME, TCODE, CR_ID, CR_ITEM)
+    SELECT 'EINKBELEG', :po, 'EKKO', :po, 'KEY', 'I', NULL, :lifnr || ' / ' || :COMPANY_CODE || ' / contract ' || :CONTRACT, :user_, 'API_PURCHASEORDER_PROCESS_SRV', :CR_ID, :CR_ITEM
+    UNION ALL
+    SELECT 'EINKBELEG', :po, 'EKPO', :po || '00010', 'KEY', 'I', NULL, :MATERIAL_GROUP || ' @ ' || :PLANT || ' USD ' || :VALUE, :user_, 'API_PURCHASEORDER_PROCESS_SRV', :CR_ID, :CR_ITEM;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_API_OUTBOX (CR_ID, CR_ITEM, SERVICE, METHOD, RESOURCE_PATH, PAYLOAD, HTTP_STATUS, RESPONSE)
+    SELECT :CR_ID, :CR_ITEM, 'API_PURCHASEORDER_PROCESS_SRV', 'POST', '/sap/opu/odata/sap/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrder',
+           OBJECT_CONSTRUCT('PurchaseOrderType', 'NB', 'Supplier', :lifnr, 'CompanyCode', :COMPANY_CODE,
+                            'PurchasingOrganization', 'P' || :COMPANY_CODE, 'PurchasingGroup', '001', 'DocumentCurrency', 'USD',
+                            'to_PurchaseOrderItem', OBJECT_CONSTRUCT('results', ARRAY_CONSTRUCT(OBJECT_CONSTRUCT(
+                              'PurchaseOrderItem', '10', 'MaterialGroup', :MATERIAL_GROUP, 'Plant', :PLANT,
+                              'OrderQuantity', :qty::STRING, 'NetPriceAmount', :price::STRING,
+                              'PurchaseContract', :CONTRACT, 'PurchaseContractItem', '10')))),
+           201, OBJECT_CONSTRUCT('PurchaseOrder', :po, 'simulated', TRUE);
+  RETURN 'OK: purchase order ' || :po;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE S4_FLAG_PO_ITEM_DELETION(CR_ID STRING, CR_ITEM NUMBER, PURCHASE_ORDER STRING, ITEM NUMBER)
+RETURNS STRING LANGUAGE SQL
+COMMENT = 'Action "Flag PO Item for Deletion": PATCH A_PurchaseOrderItem PurchasingDocumentDeletionCode = L on API_PURCHASEORDER_PROCESS_SRV. Requires a change request in POSTING state.'
+EXECUTE AS CALLER
+AS
+$$
+DECLARE st STRING; ok BOOLEAN; user_ STRING; cur STRING; openv NUMBER(18,2);
+BEGIN
+  SELECT MAX(STATUS), MAX(APPROVED_BY) INTO :st, :user_ FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST WHERE CR_ID = :CR_ID;
+  IF (COALESCE(st, '') <> 'POSTING') THEN RETURN 'REFUSED: change request ' || :CR_ID || ' is not approved for posting'; END IF;
+  SELECT COUNT(*) > 0 INTO :ok FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM
+   WHERE CR_ID = :CR_ID AND CR_ITEM = :CR_ITEM AND OPERATION = 'FLAG_PO_ITEM_DELETION' AND ELIGIBLE AND RESULT IS NULL
+     AND OBJECT_KEY = :PURCHASE_ORDER || '/' || :ITEM;
+  IF (NOT ok) THEN RETURN 'REFUSED: call does not match an approved change request item'; END IF;
+  SELECT MAX(LOEKZ), MAX(OPEN_COMMITMENT_USD) INTO :cur, :openv FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM WHERE EBELN = :PURCHASE_ORDER AND EBELP = :ITEM;
+  IF (cur IS NULL) THEN RETURN 'REFUSED: purchase order item not found'; END IF;
+  IF (cur <> '') THEN RETURN 'REFUSED: purchase order item is already flagged for deletion'; END IF;
+  IF (openv <= 0) THEN RETURN 'REFUSED: purchase order item has no open quantity'; END IF;
+
+  UPDATE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM SET LOEKZ = 'L', CHANGED_BY = :user_, CHANGED_AT = CURRENT_TIMESTAMP() WHERE EBELN = :PURCHASE_ORDER AND EBELP = :ITEM;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CHANGE_DOCUMENT (OBJECTCLAS, OBJECTID, TABNAME, TABKEY, FNAME, CHNGIND, VALUE_OLD, VALUE_NEW, USERNAME, TCODE, CR_ID, CR_ITEM)
+    SELECT 'EINKBELEG', :PURCHASE_ORDER, 'EKPO', :PURCHASE_ORDER || LPAD(:ITEM, 5, '0'), 'LOEKZ', 'U', '', 'L', :user_, 'API_PURCHASEORDER_PROCESS_SRV', :CR_ID, :CR_ITEM;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_API_OUTBOX (CR_ID, CR_ITEM, SERVICE, METHOD, RESOURCE_PATH, PAYLOAD, HTTP_STATUS, RESPONSE)
+    SELECT :CR_ID, :CR_ITEM, 'API_PURCHASEORDER_PROCESS_SRV', 'PATCH',
+           '/sap/opu/odata/sap/API_PURCHASEORDER_PROCESS_SRV/A_PurchaseOrderItem(PurchaseOrder=''' || :PURCHASE_ORDER || ''',PurchaseOrderItem=''' || LPAD(:ITEM, 5, '0') || ''')',
+           OBJECT_CONSTRUCT('PurchasingDocumentDeletionCode', 'L'), 204, OBJECT_CONSTRUCT('simulated', TRUE);
+  RETURN 'OK: ' || :PURCHASE_ORDER || '/' || :ITEM || ' flagged for deletion';
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE S4_SET_SUPPLIER_PAYMENT_BLOCK(CR_ID STRING, CR_ITEM NUMBER, SUPPLIER STRING, COMPANY_CODE STRING, BLOCK STRING)
+RETURNS STRING LANGUAGE SQL
+COMMENT = 'Action "Set Supplier Payment Block": PATCH A_SupplierCompany PaymentBlockingReason on API_BUSINESS_PARTNER. Requires a change request in POSTING state.'
+EXECUTE AS CALLER
+AS
+$$
+DECLARE st STRING; ok BOOLEAN; user_ STRING; cur STRING; lifnr STRING; before_ STRING;
+BEGIN
+  SELECT MAX(STATUS), MAX(APPROVED_BY) INTO :st, :user_ FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST WHERE CR_ID = :CR_ID;
+  IF (COALESCE(st, '') <> 'POSTING') THEN RETURN 'REFUSED: change request ' || :CR_ID || ' is not approved for posting'; END IF;
+  SELECT COUNT(*) > 0, MAX(VALUE_BEFORE) INTO :ok, :before_ FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM
+   WHERE CR_ID = :CR_ID AND CR_ITEM = :CR_ITEM AND OPERATION = 'SET_PAYMENT_BLOCK' AND ELIGIBLE AND RESULT IS NULL
+     AND OBJECT_KEY = :SUPPLIER || '/' || :COMPANY_CODE AND VALUE_AFTER = :BLOCK;
+  IF (NOT ok) THEN RETURN 'REFUSED: call does not match an approved change request item'; END IF;
+  SELECT MAX(ZAHLS), MAX(LIFNR) INTO :cur, :lifnr FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SUPPLIER_COMPANY WHERE GOLDEN_SUPPLIER_ID = :SUPPLIER AND BUKRS = :COMPANY_CODE;
+  IF (cur IS NULL) THEN RETURN 'REFUSED: supplier does not exist in company code ' || :COMPANY_CODE; END IF;
+  IF (cur <> COALESCE(before_, '')) THEN RETURN 'REFUSED: payment block changed since the request was approved (now ''' || cur || ''')'; END IF;
+
+  UPDATE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SUPPLIER_COMPANY SET ZAHLS = :BLOCK, CHANGED_BY = :user_, CHANGED_AT = CURRENT_TIMESTAMP()
+   WHERE GOLDEN_SUPPLIER_ID = :SUPPLIER AND BUKRS = :COMPANY_CODE;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CHANGE_DOCUMENT (OBJECTCLAS, OBJECTID, TABNAME, TABKEY, FNAME, CHNGIND, VALUE_OLD, VALUE_NEW, USERNAME, TCODE, CR_ID, CR_ITEM)
+    SELECT 'KRED', :lifnr, 'LFB1', :lifnr || :COMPANY_CODE, 'ZAHLS', 'U', :cur, :BLOCK, :user_, 'API_BUSINESS_PARTNER', :CR_ID, :CR_ITEM;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_API_OUTBOX (CR_ID, CR_ITEM, SERVICE, METHOD, RESOURCE_PATH, PAYLOAD, HTTP_STATUS, RESPONSE)
+    SELECT :CR_ID, :CR_ITEM, 'API_BUSINESS_PARTNER', 'PATCH',
+           '/sap/opu/odata/sap/API_BUSINESS_PARTNER/A_SupplierCompany(Supplier=''' || :lifnr || ''',CompanyCode=''' || :COMPANY_CODE || ''')',
+           OBJECT_CONSTRUCT('PaymentBlockingReason', :BLOCK), 204, OBJECT_CONSTRUCT('simulated', TRUE);
+  RETURN 'OK: supplier ' || :lifnr || ' blocked for payment in ' || :COMPANY_CODE;
+END;
+$$;
+
+-- ---------------------------------------------------------------- 3. post
+CREATE OR REPLACE PROCEDURE SP_POST_CR(CR_ID STRING)
+RETURNS VARIANT LANGUAGE SQL
+COMMENT = 'Post an APPROVED change request to S/4HANA by calling each Action implementation for its eligible items. Stops at the first refusal.'
+EXECUTE AS CALLER
+AS
+$$
+DECLARE st STRING; res STRING; n NUMBER DEFAULT 0; failed STRING DEFAULT NULL;
+  c1 CURSOR FOR SELECT CR_ITEM, OPERATION, PARAMS FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM WHERE CR_ID = ? AND ELIGIBLE ORDER BY CR_ITEM;
+BEGIN
+  SELECT MAX(STATUS) INTO :st FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST WHERE CR_ID = :CR_ID;
+  IF (COALESCE(st, '') <> 'APPROVED') THEN RETURN OBJECT_CONSTRUCT('error', 'Change request is ' || COALESCE(st, 'missing') || '; only APPROVED requests can be posted.'); END IF;
+  IF (NOT IS_ROLE_IN_SESSION('P2P_RECOVERY_APPROVER')) THEN RETURN OBJECT_CONSTRUCT('error', 'Role P2P_RECOVERY_APPROVER is required to post to S/4HANA.'); END IF;
+  UPDATE MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST SET STATUS = 'POSTING' WHERE CR_ID = :CR_ID;
+  OPEN c1 USING (:CR_ID);
+  FOR r IN c1 DO
+    LET it NUMBER := r.CR_ITEM;
+    LET p VARIANT := r.PARAMS;
+    IF (r.OPERATION = 'CREATE_PO') THEN
+      CALL MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CREATE_PURCHASE_ORDER(:CR_ID, :it, :p:supplier::STRING, :p:contract::STRING, :p:plant::STRING,
+                                         :p:company_code::STRING, :p:material_group::STRING, :p:value::NUMBER(18,2)) INTO :res;
+    ELSEIF (r.OPERATION = 'FLAG_PO_ITEM_DELETION') THEN
+      CALL MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_FLAG_PO_ITEM_DELETION(:CR_ID, :it, :p:purchase_order::STRING, :p:item::NUMBER) INTO :res;
+    ELSE
+      CALL MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SET_SUPPLIER_PAYMENT_BLOCK(:CR_ID, :it, :p:supplier::STRING, :p:company_code::STRING, :p:block::STRING) INTO :res;
+    END IF;
+    UPDATE MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM SET RESULT = :res,
+           S4_DOCUMENT = IFF(STARTSWITH(:res, 'OK: purchase order '), REPLACE(:res, 'OK: purchase order ', ''), NULL)
+     WHERE CR_ID = :CR_ID AND CR_ITEM = :it;
+    IF (NOT STARTSWITH(:res, 'OK')) THEN
+      failed := :res;
+      BREAK;
+    END IF;
+    n := n + 1;
+  END FOR;
+  UPDATE MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST
+     SET STATUS = IFF(:failed IS NULL, 'POSTED', 'POSTED_WITH_ERRORS'), POSTED_AT = CURRENT_TIMESTAMP(), NOTE = :failed
+   WHERE CR_ID = :CR_ID;
+  RETURN OBJECT_CONSTRUCT('cr_id', :CR_ID, 'posted', :n, 'status', IFF(:failed IS NULL, 'POSTED', 'POSTED_WITH_ERRORS'), 'error', :failed);
+END;
+$$;
+
+-- ---------------------------------------------------------------- 4. reverse
+CREATE OR REPLACE PROCEDURE SP_REVERSE_CR(CR_ID STRING, REVERSED_BY STRING)
+RETURNS VARIANT LANGUAGE SQL
+COMMENT = 'Reverse a posted change request from its change documents: delete the created purchase orders, clear the deletion flags, restore payment blocks, and record reversal documents.'
+EXECUTE AS CALLER
+AS
+$$
+DECLARE st STRING;
+BEGIN
+  SELECT MAX(STATUS) INTO :st FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST WHERE CR_ID = :CR_ID;
+  IF (COALESCE(st, '') NOT IN ('POSTED', 'POSTED_WITH_ERRORS')) THEN RETURN OBJECT_CONSTRUCT('error', 'Only posted change requests can be reversed.'); END IF;
+  IF (NOT IS_ROLE_IN_SESSION('P2P_RECOVERY_APPROVER')) THEN RETURN OBJECT_CONSTRUCT('error', 'Role P2P_RECOVERY_APPROVER is required.'); END IF;
+  -- flagged items back to their old deletion indicator
+  MERGE INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM i USING (
+    SELECT d.OBJECTID, SPLIT_PART(c.OBJECT_KEY, '/', 2)::NUMBER AS EBELP, d.VALUE_OLD
+      FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CHANGE_DOCUMENT d JOIN MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM c ON c.CR_ID = d.CR_ID AND c.CR_ITEM = d.CR_ITEM
+     WHERE d.CR_ID = :CR_ID AND d.TABNAME = 'EKPO' AND d.FNAME = 'LOEKZ' AND d.TCODE <> 'REVERSAL') r
+    ON i.EBELN = r.OBJECTID AND i.EBELP = r.EBELP
+    WHEN MATCHED THEN UPDATE SET LOEKZ = COALESCE(r.VALUE_OLD, ''), CHANGED_BY = :REVERSED_BY, CHANGED_AT = CURRENT_TIMESTAMP();
+  -- payment blocks back to their old value
+  MERGE INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_SUPPLIER_COMPANY s USING (
+    SELECT c.PARAMS:supplier::STRING AS SUP, c.PARAMS:company_code::STRING AS BUKRS, d.VALUE_OLD
+      FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CHANGE_DOCUMENT d JOIN MFG_PROCURE_TO_PAY.S4_WRITEBACK.CR_ITEM c ON c.CR_ID = d.CR_ID AND c.CR_ITEM = d.CR_ITEM
+     WHERE d.CR_ID = :CR_ID AND d.TABNAME = 'LFB1' AND d.TCODE <> 'REVERSAL') r
+    ON s.GOLDEN_SUPPLIER_ID = r.SUP AND s.BUKRS = r.BUKRS
+    WHEN MATCHED THEN UPDATE SET ZAHLS = COALESCE(r.VALUE_OLD, ''), CHANGED_BY = :REVERSED_BY, CHANGED_AT = CURRENT_TIMESTAMP();
+  -- created purchase orders: flag their items and close the header
+  UPDATE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_ITEM SET LOEKZ = 'L', CHANGED_BY = :REVERSED_BY, CHANGED_AT = CURRENT_TIMESTAMP()
+   WHERE EBELN IN (SELECT EBELN FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_HEADER WHERE CR_ID = :CR_ID);
+  UPDATE MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_PO_HEADER SET STATUS = 'DELETED' WHERE CR_ID = :CR_ID;
+  INSERT INTO MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CHANGE_DOCUMENT (OBJECTCLAS, OBJECTID, TABNAME, TABKEY, FNAME, CHNGIND, VALUE_OLD, VALUE_NEW, USERNAME, TCODE, CR_ID, CR_ITEM)
+    SELECT OBJECTCLAS, OBJECTID, TABNAME, TABKEY, IFF(CHNGIND = 'I', 'LOEKZ', FNAME), 'U',
+           IFF(CHNGIND = 'I', '', VALUE_NEW), IFF(CHNGIND = 'I', 'L', VALUE_OLD), :REVERSED_BY, 'REVERSAL', :CR_ID, CR_ITEM
+      FROM MFG_PROCURE_TO_PAY.S4_WRITEBACK.S4_CHANGE_DOCUMENT WHERE CR_ID = :CR_ID AND TCODE <> 'REVERSAL' AND NOT (CHNGIND = 'I' AND TABNAME = 'EKKO');
+  UPDATE MFG_PROCURE_TO_PAY.S4_WRITEBACK.PROCUREMENT_CHANGE_REQUEST SET STATUS = 'REVERSED', REVERSED_AT = CURRENT_TIMESTAMP(), REVERSED_BY = :REVERSED_BY WHERE CR_ID = :CR_ID;
+  RETURN OBJECT_CONSTRUCT('cr_id', :CR_ID, 'status', 'REVERSED');
+END;
+$$;
+
+-- ---------------------------------------------------------------- Action discovery
+CREATE OR REPLACE PROCEDURE FIND_ACTIONS_FOR_ENTITY(ENTITY STRING)
+RETURNS VARIANT LANGUAGE SQL
+COMMENT = 'Business Ontology Actions that act on an entity (walks ACTS_ON into it), each with its stored contract. E.g. ''Procure to Pay.Purchase Order Line''.'
+EXECUTE AS CALLER
+AS
+$$
+DECLARE
+  term VARIANT;
+  out ARRAY DEFAULT ARRAY_CONSTRUCT();
+  c1 CURSOR FOR
+    SELECT n.value:fqn::STRING AS FQN
+      FROM TABLE(FLATTEN(INPUT => PARSE_JSON(?):relationships:edges)) e,
+           TABLE(FLATTEN(INPUT => PARSE_JSON(?):relationships:nodes)) n
+     WHERE e.value:relationshipType::STRING = 'ACTS_ON' AND e.value:status::STRING = 'ACTIVE'
+       AND n.value:termId = e.value:sourceTermId AND n.value:itemKind::STRING = 'ACTION';
+BEGIN
+  term := PARSE_JSON(SYSTEM$GET_ONTOLOGY_TERM(:ENTITY));
+  LET t STRING := TO_JSON(term);
+  OPEN c1 USING (t, t);
+  FOR r IN c1 DO
+    LET a VARIANT := PARSE_JSON(SYSTEM$GET_ONTOLOGY_TERM(r.FQN));
+    out := ARRAY_APPEND(out, OBJECT_CONSTRUCT('name', a:name, 'fqn', a:fqn, 'status', a:status, 'description', a:description,
+                                              'synonyms', a:synonyms, 'actionSpec', PARSE_JSON(a:actionSpec::STRING)));
+  END FOR;
+  RETURN out;
+END;
+$$;
+
+GRANT USAGE ON DATABASE MFG_PROCURE_TO_PAY TO ROLE P2P_RECOVERY_PLANNER;
+GRANT USAGE ON SCHEMA MFG_PROCURE_TO_PAY.S4_WRITEBACK TO ROLE P2P_RECOVERY_PLANNER;
+GRANT SELECT ON ALL TABLES IN SCHEMA MFG_PROCURE_TO_PAY.S4_WRITEBACK TO ROLE P2P_RECOVERY_PLANNER;
+GRANT USAGE ON PROCEDURE SP_PROPOSE_P2P_CR(VARIANT, STRING, STRING) TO ROLE P2P_RECOVERY_PLANNER;
+GRANT USAGE ON PROCEDURE FIND_ACTIONS_FOR_ENTITY(STRING) TO ROLE P2P_RECOVERY_PLANNER;
+GRANT USAGE ON PROCEDURE SP_DECIDE_CR(STRING, STRING, STRING, VARIANT, STRING, STRING) TO ROLE P2P_RECOVERY_APPROVER;
+GRANT USAGE ON PROCEDURE SP_POST_CR(STRING) TO ROLE P2P_RECOVERY_APPROVER;
+GRANT USAGE ON PROCEDURE SP_REVERSE_CR(STRING, STRING) TO ROLE P2P_RECOVERY_APPROVER;
+
+CALL SP_RESET_DEMO();

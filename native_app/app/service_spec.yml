@@ -1,0 +1,22 @@
+spec:
+  containers:
+  - name: app
+    image: /sc360_app_provider/images/repo/p2p_ontology:latest
+    resources:
+      requests:
+        memory: 256Mi
+        cpu: 250m
+      limits:
+        memory: 512Mi
+        cpu: 500m
+    readinessProbe:
+      port: 8080
+      path: /healthcheck
+  endpoints:
+  - name: app
+    port: 8080
+    public: true
+serviceRoles:
+- name: p2p_ontology_service_role
+  endpoints:
+  - app

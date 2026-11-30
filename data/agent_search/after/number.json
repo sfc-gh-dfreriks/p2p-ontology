@@ -1,0 +1,14 @@
+{
+ "check": "number",
+ "question": "What is our open commitment today by company code?",
+ "agent": "MFG_PROCURE_TO_PAY.ONTOLOGY.P2P_ONTOLOGY_AGENT",
+ "tools": [
+  "business_ontology",
+  "business_ontology",
+  "system_execute_sql",
+  "system_execute_sql",
+  "system_execute_sql",
+  "system_execute_sql"
+ ],
+ "answer": "Need dimension name for company code.Open commitment across all company codes is **$19,824,799**. Company code 1000 (US) has the most at $7,909,338 (40%), followed by 2000 (Germany) at $6,597,904 (33%). 2200 (China) has $3,170,157 (16%) and 1200 (Mexico) has $2,147,400 (11%).\n\n\n\n**Where the numbers come from**\n- **Concept:** `Procure to Pay.Open Commitment` (a metric, also called Open PO Value). It's the value ordered on purchase order lines that hasn't been invoiced yet, in USD. Formula: `SUM(OPEN_COMMITMENT_USD)`.\n- **Source:** Governed. The figures come from the metric `PO_LINES.OPEN_COMMITMENTS_USD` in the semantic view `MFG_PROCURE_TO_PAY.SEMANTIC.PROCURE_TO_PAY`, which is bound to this concept. It sits on top of `MFG_PROCURE_TO_PAY.GOLD.FCT_PO_LINE`.\n- **Assumption about \"today\":** The view holds data only up to 2026-09-30, so these figures are the open position as of that date, not today (2026-11-25). Nothing ordered or invoiced after September 30 is included.\n- **Policies:** I found no governed policy covering this metric, so no extra filters were applied. The total is the sum of the four company codes, all from the same table."
+}

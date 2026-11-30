@@ -1,0 +1,10 @@
+{
+ "check": "synonym",
+ "question": "What is a BSIK?",
+ "agent": "MFG_PROCURE_TO_PAY.ONTOLOGY.P2P_ONTOLOGY_AGENT",
+ "tools": [
+  "business_ontology",
+  "system_execute_sql"
+ ],
+ "answer": "A BSIK is an **AP Open Item**: a supplier payable that hasn't been paid yet. \"BSIK\" is a governed synonym for that concept.\n\n**Governed definition**\n- **Name:** Procure to Pay.AP Open Item\n- **Kind:** Entity\n- **Definition:** \"An unpaid payable on the supplier account, with due date, discount date and payment block.\"\n- **Synonyms:** Open Payable, BSIK\n- **Formula:** None. It's an entity, not a metric.\n\n**How it relates to other concepts**\n| Relationship | Related concept | Kind |\n|---|---|---|\n| is open for | Procure to Pay.Supplier Invoice | Entity |\n| is a type of | Procure to Pay.Procurement Document | Entity |\n| is measured on by | Procure to Pay.Discount at Risk | Metric |\n\nSo each BSIK item is the open balance of a supplier invoice. It's also the basis for measuring Discount at Risk, meaning early-payment discounts that could be lost if items aren't paid by their discount date.\n\n**Bound data:** The concept is linked to the view `MFG_PROCURE_TO_PAY.ONTOLOGY.VW_ONT_AP_OPEN_ITEM`.\n\nI can pull the current open AP balance, aging by due date, or Discount at Risk if that's useful."
+}

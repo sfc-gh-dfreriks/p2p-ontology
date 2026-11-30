@@ -1,0 +1,7 @@
+{
+ "check": "unknown",
+ "question": "What is Supplier Velocity Quotient?",
+ "agent": "MFG_PROCURE_TO_PAY.AGENTS.PROCURE_TO_PAY_ANALYST",
+ "tools": [],
+ "answer": "\"Supplier Velocity Quotient\" isn't a standard procure-to-pay KPI, and it isn't one of the metrics in Meridian Industrial's procure-to-pay data. If someone at your company uses the term, it's probably an internal or vendor-specific composite score, so check with whoever defined it to get the exact formula.\n\nWhen people talk about how fast or responsive a supplier is, they usually mean measures like these. All of them exist in the data:\n\n- **Supplier OTIF rate:** the share of PO lines delivered on time and in full.\n- **Receipt-to-post and receipt-to-pay days:** how quickly a supplier's invoices are processed and paid after they arrive.\n- **End-to-end PO-to-pay days:** the full cycle from purchase order to payment.\n- **Touchless and first-pass match rates by supplier:** how cleanly a supplier's invoices go through without manual handling.\n- **Exceptions by supplier:** price, quantity, missing goods receipt or PO, tax and duplicate issues.\n- **Supplier risk:** financial stress, sanctions and ESG scores, with risk exposure ranked by high-risk spend.\n\nIf you tell me what the quotient is meant to capture, such as delivery speed, invoice speed or overall responsiveness, I can calculate it as a composite score by supplier, or just rank suppliers on the measures above."
+}

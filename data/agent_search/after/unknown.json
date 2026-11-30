@@ -1,0 +1,10 @@
+{
+ "check": "unknown",
+ "question": "What is Supplier Velocity Quotient?",
+ "agent": "MFG_PROCURE_TO_PAY.ONTOLOGY.P2P_ONTOLOGY_AGENT",
+ "tools": [
+  "business_ontology",
+  "business_ontology"
+ ],
+ "answer": "I couldn't find an accessible governed definition of \"Supplier Velocity Quotient\" in the Procure to Pay business ontology. I searched for the full name and then for \"velocity quotient\", and nothing came up under that name or as a synonym. Without a definition I haven't queried any data for it, and I won't make up a formula.\n\nThe closest governed concepts in Procure to Pay are:\n\n| Node | Kind | Definition | Formula | Synonyms |\n|---|---|---|---|---|\n| Procure to Pay.Supplier OTIF | METRIC | Share of eligible purchase order lines received in full by the requested delivery date | `COUNT_IF(IS_OTIF) / NULLIF(COUNT_IF(IS_OTIF IS NOT NULL), 0)` | On Time In Full |\n| Procure to Pay.Supplier | ENTITY | A golden supplier record: one supplier across every ERP vendor record that represents it, with its risk, sanctions, ESG and performance profile | None returned | Vendor, Golden Supplier |\n| Procure to Pay.Supplier Risk Level | DIMENSION | Governed supplier risk tier (LOW, MEDIUM, HIGH, CRITICAL) from financial stress, failure score, sanctions and adverse media | None returned | Risk Tier |\n\nIf \"Supplier Velocity Quotient\" is an internal name for one of these, such as delivery speed (OTIF), let me know which and I can pull the numbers. If it's a new metric, the ontology owners would need to define it before it can be measured."
+}

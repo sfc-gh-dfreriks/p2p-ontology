@@ -1,0 +1,29 @@
+manifest_version: 2
+
+version:
+  name: V1
+  label: "Procure to Pay Ontology v1"
+  comment: "Procure to Pay Ontology (React) on Snowpark Container Services: the governed Procure to Pay Business Ontology domain, scenarios, recovery, S/4HANA writeback example and digital thread, from a bundled snapshot."
+
+configuration:
+  log_level: INFO
+  trace_level: ALWAYS
+
+artifacts:
+  readme: README.md
+  setup_script: setup.sql
+  default_web_endpoint:
+    service: services.p2p_ontology_service
+    endpoint: app
+  container_services:
+    images:
+      - /sc360_app_provider/images/repo/p2p_ontology:latest
+
+privileges:
+  - CREATE COMPUTE POOL:
+      description: "Create the compute pool that runs the app container."
+  - BIND SERVICE ENDPOINT:
+      description: "Expose the app's web UI endpoint."
+
+lifecycle_callbacks:
+  version_initializer: core.version_init

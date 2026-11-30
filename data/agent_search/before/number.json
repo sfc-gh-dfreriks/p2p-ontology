@@ -1,0 +1,12 @@
+{
+ "check": "number",
+ "question": "What is our open commitment today by company code?",
+ "agent": "MFG_PROCURE_TO_PAY.AGENTS.PROCURE_TO_PAY_ANALYST",
+ "tools": [
+  "query_procure_to_pay",
+  "system_execute_sql",
+  "server_skill",
+  "data_to_chart"
+ ],
+ "answer": "Open commitments, meaning goods ordered on POs but not yet invoiced, total **$19.8M across 1,566 PO lines**. The data runs to 30 Sep 2026, so this is the latest available position rather than literally today.\n\n| Company code | Open commitments | Open PO lines |\n|---|---|---|\n| 1000 Meridian Industrial US | $7.9M | 576 |\n| 2000 Meridian Industrial GmbH | $6.6M | 523 |\n| 2200 Meridian Industrial (Suzhou) | $3.2M | 262 |\n| 1200 Meridian Industrial Mexico | $2.1M | 205 |\n\n- **US (1000)** is the largest, at about 40% of the total.\n- **US and Germany together** hold about 73% of what's still to be invoiced.\n\n\n\nAll data is synthetic."
+}

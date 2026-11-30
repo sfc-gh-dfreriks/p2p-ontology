@@ -1,0 +1,14 @@
+{
+ "check": "multi_hop",
+ "question": "Which high-risk suppliers do we still have open commitments with?",
+ "agent": "MFG_PROCURE_TO_PAY.ONTOLOGY.P2P_ONTOLOGY_AGENT",
+ "tools": [
+  "business_ontology",
+  "business_ontology",
+  "system_execute_sql",
+  "system_execute_sql",
+  "system_execute_sql",
+  "system_execute_sql"
+ ],
+ "answer": "Risk level has no binding; need the semantic view's risk dimension.We still have open commitments with **16 high-risk suppliers, about $2,005,700 in total**. One supplier accounts for most of it: **Crescent Pacific Components Inc. holds $1,749,061 (about 87%)**. One of the 16 is under sanctions: **Monterrey Precision Components Co., Ltd. (China)** is rated CRITICAL and still has $189 open.\n\n\n\n**Where the numbers come from**\n- **Open commitment** (Procure to Pay.Open Commitment, a metric) is the value ordered on purchase order lines that hasn't been invoiced yet, in USD. Formula: SUM(OPEN_COMMITMENT_USD). Synonym: Open PO Value.\n  - This is a governed number. It comes from the bound metric `PO_LINES.OPEN_COMMITMENTS_USD` in the semantic view `MFG_PROCURE_TO_PAY.SEMANTIC.PROCURE_TO_PAY`.\n- **High-risk** uses Procure to Pay.Supplier Risk Level (a dimension), whose tiers are LOW, MEDIUM, HIGH and CRITICAL. Synonym: Risk Tier.\n  - No data is bound to this concept in the ontology. I used the view's `SUPPLIERS.RISK_LEVEL` column instead, which carries the same tiers.\n  - **Assumption:** I counted both HIGH and CRITICAL as high-risk, the same way the view's own high-risk spend metric does. CRITICAL means a sanctions hit.\n\n**Limits**\n- The PO line counts in the table include every PO line for each supplier, not just the lines that are still open.\n- The data runs through 2026-09-30.\n- I didn't find any policy in the ontology that applies to this metric.\n\n**Recommended next step:** Look at Crescent Pacific's $1.75M of open orders first, and consider moving them to alternate suppliers. For Monterrey Precision, the ontology lists two actions for sanctioned suppliers: set a payment block on the supplier, then flag its open PO items for deletion."
+}

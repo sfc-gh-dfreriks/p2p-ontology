@@ -1,0 +1,10 @@
+{
+ "check": "multi_hop",
+ "question": "Which high-risk suppliers do we still have open commitments with?",
+ "agent": "MFG_PROCURE_TO_PAY.AGENTS.PROCURE_TO_PAY_ANALYST",
+ "tools": [
+  "query_procure_to_pay",
+  "system_execute_sql"
+ ],
+ "answer": "We have open commitments with **16 high-risk suppliers, about $2.0M in total**. Open commitments are what's been ordered but not yet invoiced. One supplier makes up most of it.\n\n- **Crescent Pacific Components Inc. (US): $1.75M**, about 87% of the total, across 43 open PO lines. It's also our largest high-risk supplier by total spend ($63.6M), with a failure score of 82 and a financial stress score of 14 (lower means more likely to fail).\n- **Falcon Components AG (DE): $101.5K** across 22 lines, and **Cobalt Supply Inc. (US): $63.6K**. Cobalt has a failure score of 96 and a stress score of 6, which is among the weakest finances on the list.\n- **Trident Precision Components K.K. (JP): $34.3K**, spread across 68 open lines, more lines than any other supplier here.\n- **Monterrey Precision Components Co., Ltd. (CN): $189**, on one line. It's the only supplier flagged **CRITICAL** because it matched sanctions screening. The amount is tiny, but that line should be cancelled or held for compliance review.\n\nThe other 11 suppliers each have less than $30K open, mostly a handful of low-value lines.\n\nThe full list is in the table below.\n\n\n\nAll data is synthetic."
+}
