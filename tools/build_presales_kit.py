@@ -79,8 +79,10 @@ def build_start_here(X, W, sc, vname):
               "governed S/4HANA writeback on procure-to-pay data — all built on Snowflake Business Ontology. "
               "Everything in this folder exists to tell you what to show and what to say over it.")
     callout(doc, "Where the demo runs",
-            f"Locally: {X['app']} (API {X['api']}), started with npm run dev in ~/Documents/GitHub/p2p-ontology. "
-            "AI and the writeback need the Snowflake connection in server/.env; see 06_Setup_and_Access.")
+            f"Public, no login: {facts.PUBLIC_SITE} (static snapshot; send it to anyone). "
+            f"Inside Snowflake: the internal listing {facts.NATIVE_APP['listing']} (Native App, {facts.NATIVE_APP['regions']}). "
+            f"Live, with Ask Cortex and the S/4HANA writeback: {X['app']} (API {X['api']}), npm run dev in "
+            "~/Documents/GitHub/p2p-ontology with the Snowflake connection in server/.env; see 06_Setup_and_Access.")
 
     h1(doc, "What this demonstrates")
     body(doc, f"When a supplier fails, is sanctioned or reprices, what is at risk across plants and company codes, "
@@ -188,6 +190,23 @@ def build_setup(X, W):
     doc = Document()
     setup_page(doc)
     title_block(doc, "Procure to Pay Ontology", "Setup and access", f"{DATE}")
+    h1(doc, "Three ways to show it")
+    table(doc, ["Where", "What", "Use it for"], [
+        ["Public site", facts.PUBLIC_SITE, "Pre-reads and follow-ups; every page, baked Ask Cortex answers and a worked S/4HANA example"],
+        ["Native App", f"Internal listing {facts.NATIVE_APP['listing']} in {facts.NATIVE_APP['regions']}",
+         "Showing it inside Snowflake; install from the internal marketplace, then run the SQL below"],
+        ["Local app", X["app"], "Live demos: custom scenarios, follow-up questions to Ask Cortex, the live writeback"],
+        ["Source", facts.SOURCE_REPO, "Documentation, setup and the deployment scripts"],
+    ], [1.2, 2.6, 3.1], size=9)
+    h2(doc, "Install the Native App")
+    table(doc, ["Step", "SQL"], [
+        ["Get it", f"Data Products > Internal Marketplace > Procure to Pay Ontology ({facts.NATIVE_APP['listing']})"],
+        ["Grant", "GRANT CREATE COMPUTE POOL, BIND SERVICE ENDPOINT ON ACCOUNT TO APPLICATION <app>;"],
+        ["Start", "CALL <app>.CORE.VERSION_INIT();   -- about 2 minutes"],
+        ["Open", "CALL <app>.CORE.APP_URL();"],
+        ["Stop billing", "CALL <app>.CORE.SUSPEND_SERVICE();"],
+    ], [1.2, 5.7], size=9)
+
     h1(doc, "Run it locally")
     table(doc, ["Step", "Command"], [
         ["Source", "~/Documents/GitHub/p2p-ontology"],

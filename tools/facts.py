@@ -16,6 +16,19 @@ BAKED = ROOT / "client" / "public" / "data"
 HEADLINE = "supplier-highrisk"          # Crescent Pacific Components fails
 
 APP = "http://localhost:5191/"
+PUBLIC_SITE = "https://sfc-gh-dfreriks.github.io/p2p-ontology/"
+SOURCE_REPO = "https://github.com/sfc-gh-dfreriks/p2p-ontology"
+NATIVE_APP = {"package": "P2P_ONTOLOGY_PKG", "application": "P2P_ONTOLOGY_APP", "listing": "P2P_ONTOLOGY_ORG",
+              "regions": "US (AWS US West 2), EU (AWS EU Central 1), APAC (AWS AP Southeast 2)"}
+
+
+def _local_account():
+    """The demo account for internal documents, from server/.env (never committed); blank if unset."""
+    env = ROOT / "server" / ".env"
+    for line in env.read_text().splitlines() if env.exists() else []:
+        if line.startswith("SNOWFLAKE_ACCOUNT="):
+            return line.split("=", 1)[1].strip()
+    return ""
 API = "http://localhost:3016"
 COMPANY = "Meridian Industrial"
 AGENT = "MFG_PROCURE_TO_PAY.ONTOLOGY.P2P_ONTOLOGY_AGENT"
@@ -196,7 +209,7 @@ def build():
     exc = th["operations"]["by_exception"]
     return {
         "company": COMPANY, "app": APP, "api": API, "agent": AGENT, "database": DATABASE,
-        "domain": bo["domain"], "account": bo["account"], "exported_at": bo["exportedAt"],
+        "domain": bo["domain"], "account": bo["account"] or _local_account(), "exported_at": bo["exportedAt"],
         "snowsight_url": bo["snowsightUrl"],
         "concepts": bo["counts"]["nodes"],
         "actions": len(acts),
