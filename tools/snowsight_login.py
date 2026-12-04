@@ -17,7 +17,20 @@ import pathlib
 import time
 
 STATE = pathlib.Path.home() / ".snowflake" / "video" / "snowsight_state.json"
-URL = os.environ.get("SNOWSIGHT_URL", "").rstrip("/") + "/"  # e.g. https://app.snowflake.com/<org>/<account>/
+def _snowsight_url():
+    """SNOWSIGHT_URL from the environment, else from server/.env (gitignored)."""
+    v = os.environ.get("SNOWSIGHT_URL", "")
+    env = pathlib.Path(__file__).resolve().parents[1] / "server" / ".env"
+    if not v and env.exists():
+        for line in env.read_text().splitlines():
+            if line.startswith("SNOWSIGHT_URL="):
+                v = line.split("=", 1)[1].strip()
+    if not v:
+        raise SystemExit("set SNOWSIGHT_URL=https://app.snowflake.com/<org>/<account> (environment or server/.env)")
+    return v.rstrip("/") + "/"
+
+
+URL = _snowsight_url()  # e.g. https://app.snowflake.com/<org>/<account>/
 
 
 def signed_in(page) -> bool:

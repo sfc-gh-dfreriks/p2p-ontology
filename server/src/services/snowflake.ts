@@ -8,6 +8,18 @@ import path from "node:path";
 
 import snowflake from "snowflake-sdk";
 
+/** Usage watermark (same JSON QUERY_TAG as mfg-use-cases framework/tools/wc_tag.py): every session this server opens
+ *  carries it, so the app's queries are attributable in QUERY_HISTORY / QUERY_ATTRIBUTION_HISTORY. IDs only. */
+export const QUERY_TAG = JSON.stringify({
+  wm: "sf_solutions",
+  uc: "p2p_ontology",
+  v: process.env.WC_VERSION ?? "1.0.0",
+  dep: process.env.WC_DEPLOYMENT_ID ?? "internal",
+  cmp: "app_server",
+});
+// ALTER SESSION takes no binds, so the tag goes in as an escaped literal.
+const SET_QUERY_TAG = `ALTER SESSION SET QUERY_TAG = '${QUERY_TAG.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+
 function resolveHome(p: string): string {
   return p.startsWith("~/") ? path.join(process.env.HOME ?? "", p.slice(2)) : p;
 }
@@ -26,7 +38,10 @@ function connect(): Promise<snowflake.Connection> {
       database: "SAP_SUPPLY_CHAIN",
       schema: "ONTOLOGY",
     } as snowflake.ConnectionOptions);
-    conn.connect((err) => (err ? reject(err) : resolve(conn)));
+    conn.connect((err) => {
+      if (err) return reject(err);
+      conn.execute({ sqlText: SET_QUERY_TAG, complete: (tagErr) => (tagErr ? reject(tagErr) : resolve(conn)) });
+    });
   });
   // a failed connect must not be cached, or every later request reuses the failure
   connPromise.catch(() => {

@@ -20,7 +20,20 @@ import urllib.parse
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "client" / "public" / "snowsight"
 STATE = pathlib.Path.home() / ".snowflake" / "video" / "snowsight_state.json"
-ACCOUNT_URL = os.environ.get("SNOWSIGHT_URL", "").rstrip("/") + "/"  # e.g. https://app.snowflake.com/<org>/<account>/
+def _snowsight_url():
+    """SNOWSIGHT_URL from the environment, else from server/.env (gitignored)."""
+    v = os.environ.get("SNOWSIGHT_URL", "")
+    env = pathlib.Path(__file__).resolve().parents[1] / "server" / ".env"
+    if not v and env.exists():
+        for line in env.read_text().splitlines():
+            if line.startswith("SNOWSIGHT_URL="):
+                v = line.split("=", 1)[1].strip()
+    if not v:
+        raise SystemExit("set SNOWSIGHT_URL=https://app.snowflake.com/<org>/<account> (environment or server/.env)")
+    return v.rstrip("/") + "/"
+
+
+ACCOUNT_URL = _snowsight_url()  # e.g. https://app.snowflake.com/<org>/<account>/
 DOMAIN = "Procure to Pay"
 
 

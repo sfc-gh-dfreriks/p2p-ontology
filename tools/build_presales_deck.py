@@ -33,7 +33,7 @@ import facts  # noqa: E402
 from facts import money, pct  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
-KIT = Path.home() / "Documents" / "SAP" / "P2P_Ontology_Presales_Kit"
+KIT = Path.home() / "Documents" / "SAP" / "Presales_Kits" / "P2P_Ontology_Presales_Kit"
 SHOTS = REPO / "tools" / ".presales_shots"   # cache, deliberately outside the kit
 
 NAVY = RGBColor(0x1B, 0x3A, 0x57)
@@ -63,10 +63,16 @@ def _reset_writeback():
         print(f"  warning: writeback reset failed: {e}")
 
 
-def capture_shots():
+def capture_shots(force_cache=False):
     """Fresh screenshots from the running app, falling back to the cache."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     out = {n: SHOTS / f"{n}.png" for n in SHOT_NAMES}
+    if force_cache:
+        missing = [n for n, pth in out.items() if not pth.exists()]
+        if missing:
+            raise SystemExit(f"--use-cache set but no cached shots for {missing}")
+        print(f"  --use-cache: using cached shots in {SHOTS}")
+        return out
     try:
         urllib.request.urlopen(APP, timeout=3)
     except Exception:
@@ -521,12 +527,18 @@ def s12_ask(prs, X):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--use-cache", action="store_true",
+                    help="skip live Playwright capture and use cached shots")
+    args = ap.parse_args()
+
     X = facts.build()
     Hd = X["head"]
     sc = facts.scenarios()
     MG = facts.material_groups()
     W_ = facts.writeback()
-    shots = capture_shots()
+    shots = capture_shots(force_cache=args.use_cache)
 
     prs = Presentation()
     prs.slide_width, prs.slide_height = W, H

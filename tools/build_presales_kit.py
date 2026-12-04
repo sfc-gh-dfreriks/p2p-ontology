@@ -30,7 +30,7 @@ from docx_kit import (  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 SAP = Path.home() / "Documents" / "SAP"
-KIT = SAP / "P2P_Ontology_Presales_Kit"
+KIT = SAP / "Presales_Kits" / "P2P_Ontology_Presales_Kit"
 VIDEO_SRC = KIT / "P2P_Ontology_Walkthrough.mp4"
 DATE = __import__("datetime").date.today().strftime("%d %B %Y")
 
