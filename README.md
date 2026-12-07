@@ -115,6 +115,29 @@ python3 tools/native_app.py status --target <connection>
 
 Re-bake (`npm run bake`) before building so the app and the public site show the same snapshot.
 
+## Usage attribution
+
+Every Snowflake session the app server opens is tagged, so its use can be tracked in the account's own query history.
+The server (`server/src/services/snowflake.ts`) runs `ALTER SESSION SET QUERY_TAG` on connect with:
+
+```json
+{"wm":"sf_solutions","uc":"p2p_ontology","v":"1.0.0","dep":"internal","cmp":"app_server"}
+```
+
+`uc` names the app, `dep` the deployment (`internal` when run in our accounts) and `cmp` the component. The agent `P2P_ONTOLOGY_AGENT` also
+carries the object tag `MFG_ADMIN.USAGE.WC_USE_CASE`, which covers work without a session tag (dynamic-table refreshes,
+agent calls from Snowflake CoWork). To see usage:
+
+```sql
+SELECT DATE_TRUNC(day, START_TIME)::DATE AS day, COUNT(*) AS queries, COUNT(DISTINCT USER_NAME) AS users
+FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+WHERE TRY_PARSE_JSON(QUERY_TAG):uc::STRING = 'p2p_ontology'
+  AND START_TIME >= DATEADD(day, -30, CURRENT_TIMESTAMP())
+GROUP BY 1 ORDER BY 1;
+```
+
+The tag is attribution, not enforcement, and `ACCOUNT_USAGE` lags by up to about 45 minutes.
+
 ## Refreshing the data
 
 ```bash
@@ -138,8 +161,26 @@ python3 tools/refresh_all.py --check  # reconcile only
 
 ## Presales kit
 
+The kit is published in [`presales_kit/`](presales_kit/) (12 files; all data is synthetic). The builders write to
+`~/Documents/SAP/Presales_Kits/P2P_Ontology_Presales_Kit/`; copy the result into `presales_kit/` and commit after a rebuild.
+
+| File | What it is |
+|---|---|
+| [`00_Presales_Overview.pptx`](presales_kit/00_Presales_Overview.pptx) | Overview deck for the customer conversation |
+| [`00_START_HERE.docx`](presales_kit/00_START_HERE.docx) | What is in the kit and the order to use it |
+| [`01_Management_Summary.docx`](presales_kit/01_Management_Summary.docx) | One-page business summary |
+| [`02_Demo_Scripts_by_Persona.docx`](presales_kit/02_Demo_Scripts_by_Persona.docx) | Click-by-click demo scripts for each persona |
+| [`03_SE_Quick_Start.docx`](presales_kit/03_SE_Quick_Start.docx) | Get the demo running fast |
+| [`04_Walkthrough_Narrated_4min16.mp4`](presales_kit/04_Walkthrough_Narrated_4min16.mp4) | Narrated walkthrough video |
+| [`05_Technical_Handbook.docx`](presales_kit/05_Technical_Handbook.docx) | Technical handbook: how the app is built |
+| [`06_Setup_and_Access.docx`](presales_kit/06_Setup_and_Access.docx) | Accounts, the Native App listing and access |
+| [`P2P_Ontology_Demo.pptx`](presales_kit/P2P_Ontology_Demo.pptx) | Demo deck |
+| [`P2P_Ontology_Project_Guide.docx`](presales_kit/P2P_Ontology_Project_Guide.docx) | Project guide: build history and decisions |
+| [`P2P_Ontology_Walkthrough.mp4`](presales_kit/P2P_Ontology_Walkthrough.mp4) | Narrated walkthrough video |
+| [`P2P_Ontology_Walkthrough.untrimmed.mp4`](presales_kit/P2P_Ontology_Walkthrough.untrimmed.mp4) | Walkthrough video before silence trimming |
+
 `python3 tools/build_presales_kit.py` assembles
-`~/Documents/SAP/P2P_Ontology_Presales_Kit/`: start-here guide, management summary,
+`~/Documents/SAP/Presales_Kits/P2P_Ontology_Presales_Kit/`: start-here guide, management summary,
 demo scripts for six personas, SE quick start, narrated walkthrough video, technical
 handbook, setup and access, the demo deck, the presales overview deck and the
 project guide. Every figure comes from `tools/facts.py`.
