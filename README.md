@@ -63,6 +63,9 @@ use `SNOWFLAKE_CONNECTION_NAME`, or the `default_connection_name` in
 | Ontology | `#model` | The governed Procure to Pay domain: graph, definitions, relationships, representations, history |
 | Executive Dashboard | `#overview` | Procure-to-pay pulse, the governed domain and the spend network the scenarios run on |
 | Snowflake Ontology Details | `#snowflake` | Where the domain lives in Snowsight: governed node list, domain graph, entity deep-dives, audit trail |
+| Cortex Sense | `#sense` | The Cortex Sense context over procure-to-pay: workspace, build state, sources in scope (live only) |
+| Sense → Ontology | `#sense-drafts` | What Sense proposed to the domain: new concepts and edits, waiting for a steward (live only) |
+| Ask with Sense | `#sense-ask` | The grounding context Sense retrieves for a question: tables, concepts, semantic view (live only) |
 | Ask Cortex | `#ask` | Questions across procure-to-pay, answered from the domain, operations, the thread and every scenario |
 | Guided Demo | `#demo` | Eight steps through the Crescent Pacific failure to the governed S/4HANA writeback |
 | Scenario Studio | `#scenario` | Five event types (supplier failure, sanctions hit, country event, price shock, invoice capture outage), eight presets |
@@ -70,6 +73,22 @@ use `SNOWFLAKE_CONNECTION_NAME`, or the `default_connection_name` in
 | Mitigation & Recovery | `#mitigation` | Reroutes to contracted alternates inside real headroom, payment blocks, what cannot be covered |
 | Execute in S/4HANA | `#execute` | The plan as S/4HANA purchasing changes, governed by Action nodes and a second-person approval |
 | Digital Thread | `#thread` | Requisition to payment for a PO line, and the Supplier 360 watchlist |
+
+## Cortex Sense
+
+The Cortex Sense context `MFG_PROCURE_TO_PAY.PUBLIC.PROCURE_TO_PAY` is bound (permanently) to the Procure to Pay domain. It
+reads the 15 `VW_ONT_*` views, `V_SUPPLY_FLOW`, `V_ALTERNATE_SUPPLIER` and the semantic view `SEMANTIC.PROCURE_TO_PAY`
+on `COMPUTE_WH`, and its builds draft into the domain; nothing is published until a steward approves it in Snowsight.
+The three Sense pages read it through `server/src/services/sense.ts` (`/api/sense/*`), read-only. They are **live only**:
+nothing about the context is baked, so the public site and the Native App show a "needs a live connection" note there.
+Scope changes, rebuilds and approvals happen in Cortex Code (`$context-builder`) or Snowsight, never from the app.
+
+**Sense visuals.** The Cortex Sense page opens with an animated flow (sources the context reads, its build state, the drafts it
+proposed) and a coverage heatmap read back from the context, one full page per view (`/api/sense/coverage`: purpose, grain, keys,
+example questions, described columns, synonyms). Sense → Ontology shows the domain before and after the proposals
+(`/api/sense/graph`); a proposal is placed next to the concept built on the table its definition names, or the semantic view it
+was drafted from. That placement is inferred, never a relationship Sense drafted. Ask with Sense draws the question's path
+through concepts, tables and matching columns (`/api/sense/trace`).
 
 ## Executing the recovery in S/4HANA
 

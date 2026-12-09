@@ -13,12 +13,18 @@ import OptimizeMap from "./pages/OptimizeMap";
 import Mitigation from "./pages/Mitigation";
 import ExecuteS4 from "./pages/ExecuteS4";
 import DigitalThread from "./pages/DigitalThread";
+import CortexSense from "./pages/CortexSense";
+import SenseDrafts from "./pages/SenseDrafts";
+import SenseAsk from "./pages/SenseAsk";
 import { OperationsPulse } from "./components/OperationsPulse";
 
 const TITLES: Record<PageId, string> = {
   model: "Ontology — the governed Procure to Pay domain",
   overview: "Executive Dashboard",
   snowflake: "Snowflake Ontology Details — the domain inside Snowsight",
+  sense: "Cortex Sense — the context layer that grounds agents in procure-to-pay",
+  "sense-drafts": "Sense → Ontology — drafts proposed to the domain",
+  "sense-ask": "Ask with Sense — the grounded context an agent receives",
   ask: "Ask Cortex — questions across procure-to-pay",
   demo: "Guided Demo",
   scenario: "Scenario Studio",
@@ -66,6 +72,9 @@ export default function App() {
       case "thread": return <DigitalThread />;
       case "model": return <OntologyModel />;
       case "snowflake": return <SnowflakeOntology />;
+      case "sense": return <CortexSense onNavigate={setPage} />;
+      case "sense-drafts": return <SenseDrafts onNavigate={setPage} />;
+      case "sense-ask": return <SenseAsk onNavigate={setPage} />;
       case "ask": return <AskCortexPage />;
       case "demo": return <Demo onNavigate={setPage} />;
       case "scenario": return <ScenarioStudio />;

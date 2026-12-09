@@ -1,6 +1,6 @@
-import { LayoutDashboard, PlayCircle, CloudLightning, Globe2, Wrench, Layers, Cable, Snowflake, Sparkles, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, PlayCircle, CloudLightning, Globe2, Wrench, Layers, Cable, Snowflake, Sparkles, ShieldCheck, Radar, GitPullRequestDraft, SearchCode } from "lucide-react";
 
-export type PageId = "overview" | "model" | "snowflake" | "ask" | "demo" | "scenario" | "ripple" | "mitigation" | "execute" | "thread";
+export type PageId = "overview" | "model" | "sense" | "sense-drafts" | "sense-ask" | "snowflake" | "ask" | "demo" | "scenario" | "ripple" | "mitigation" | "execute" | "thread";
 
 // Every page runs on the governed Procure to Pay domain in Snowflake Business
 // Ontology: the Ontology page shows it, and the scenario and thread pages walk
@@ -9,6 +9,9 @@ const NAV: { id: PageId; label: string; icon: any }[] = [
   { id: "model", label: "Ontology", icon: Layers },
   { id: "overview", label: "Executive Dashboard", icon: LayoutDashboard },
   { id: "snowflake", label: "Snowflake Ontology Details", icon: Snowflake },
+  { id: "sense", label: "Cortex Sense", icon: Radar },
+  { id: "sense-drafts", label: "Sense → Ontology", icon: GitPullRequestDraft },
+  { id: "sense-ask", label: "Ask with Sense", icon: SearchCode },
   { id: "ask", label: "Ask Cortex", icon: Sparkles },
   { id: "demo", label: "Guided Demo", icon: PlayCircle },
   { id: "scenario", label: "Scenario Studio", icon: CloudLightning },

@@ -7,6 +7,7 @@ import { mitigate } from "../services/mitigate.js";
 import { explain, interrogate, reasoningConfigured } from "../services/reason.js";
 import { threadSummary, poTrace, suppliers, askCortex, operations, allPresets } from "../services/thread.js";
 import * as writeback from "../services/writeback.js";
+import * as sense from "../services/sense.js";
 
 // Every route serves data that was exported through Snowflake Business Ontology:
 // the governed "Procure to Pay" domain itself (/api/bo/*), the scenario network built
@@ -244,4 +245,38 @@ apiRouter.post("/api/ask-cortex", wrapAsync(async (req, res) => {
     args.disruption = d;
   }
   res.json({ text: await askCortex(topic, args, String(req.body?.question ?? "").slice(0, 1000)) });
+}));
+
+// ---- Cortex Sense (live only, read-only) -------------------------------------
+// The context that indexes the procure-to-pay views and drafts into the domain. Not baked for the public build.
+
+apiRouter.get("/api/sense/status", wrapAsync(async (req, res) => {
+  res.json(await sense.senseStatus(req.query.fresh === "1"));
+}));
+
+apiRouter.get("/api/sense/drafts", wrapAsync(async (_req, res) => {
+  const bo = loadBusinessOntology();
+  res.json(await sense.senseDrafts(bo?.counts ?? { nodes: 0, relationships: 0, representations: 0 }));
+}));
+
+apiRouter.get("/api/sense/coverage", wrapAsync(async (_req, res) => {
+  res.json(await sense.senseCoverage());
+}));
+
+apiRouter.get("/api/sense/graph", wrapAsync(async (_req, res) => {
+  const bo = loadBusinessOntology();
+  if (!bo) { res.status(404).json({ error: "Business Ontology export not found" }); return; }
+  res.json(await sense.senseGraph(bo as any));
+}));
+
+apiRouter.post("/api/sense/trace", wrapAsync(async (req, res) => {
+  const query = String(req.body?.query ?? "").trim();
+  if (!query) { res.status(400).json({ error: "Ask a question" }); return; }
+  res.json(await sense.senseTrace(query));
+}));
+
+apiRouter.post("/api/sense/lookup", wrapAsync(async (req, res) => {
+  const query = String(req.body?.query ?? "").trim();
+  if (!query) { res.status(400).json({ error: "Ask a question" }); return; }
+  res.json(await sense.senseLookup(query));
 }));

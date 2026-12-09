@@ -322,3 +322,58 @@ export async function askCortex(topic: string, args: Record<string, unknown> = {
 }
 
 export const ops = { pulse: () => get<any>("/operations") };
+
+// ---- Cortex Sense (live only) ----
+// Account-specific and never baked: in the public build and the Native App these throw, and the pages say so.
+export interface SenseStatus {
+  fqn: string; domain: string; contextId: string | null; lastProcessedAt: string | null; description: string | null;
+  scope: { managingDomainId: string; warehouse: string; versionId: string; updatedAt: string; sources: { source: string; pattern: string }[] } | null;
+  state: string; verdict: string; startedBeforeSave: boolean; message: string | null; statusUpdatedAt: string | null;
+  progress: { done: number; total: number };
+  sources: { name: string; status: string; message: string | null }[];
+  inProgress: string[]; draftLink: string | null;
+}
+export interface SenseDraft { id: string; name: string; kind: string; description: string; edit: boolean; by: string }
+export interface SenseDrafts {
+  domain: string;
+  published: { nodes: number; relationships: number; representations: number };
+  terms: SenseDraft[];
+  relationships: { id: string; type: string; label: string | null; source: string; target: string; edit: boolean; by: string }[];
+  associations: { id: string; term: string; fqn: string; edit: boolean; by: string }[];
+  counts: { terms: number; relationships: number; associations: number; fromSense: number };
+}
+export interface SenseDoc { type: string; key: string; fqn: string | null; markdown: string; outside: boolean }
+export interface SenseLookup { query: string; scoped: boolean; documents: SenseDoc[]; corrections: string[]; error: string | null }
+
+const LIVE_ONLY = "Cortex Sense needs a live Snowflake connection; run the app locally to see it.";
+async function liveGet<T>(path: string): Promise<T> {
+  if (STATIC) throw new Error(LIVE_ONLY);
+  const res = await fetch(`${BASE}${path}`);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+  return res.json() as Promise<T>;
+}
+export const sense = {
+  status: (fresh = false) => liveGet<SenseStatus>(`/sense/status${fresh ? "?fresh=1" : ""}`),
+  drafts: () => liveGet<SenseDrafts>("/sense/drafts"),
+  lookup: (query: string) => (STATIC ? Promise.reject(new Error(LIVE_ONLY)) : post<SenseLookup>("/sense/lookup", { query })),
+};
+
+export interface SenseCoverage {
+  objects: { fqn: string; object: string; indexed: boolean; score: number;
+    signals: { purpose: boolean; grain: boolean; keys: boolean; questions: number; columns: number; described: number; aliases: number } | null }[];
+  indexed: number; total: number; semanticViews: string[];
+}
+export interface SenseGraph {
+  nodes: { id: string; name: string; kind: string; description: string; draft: boolean; edited?: boolean; anchor?: string | null }[];
+  edges: { source: string; target: string; label: string; inferred: boolean }[];
+  counts: { published: number; proposals: number; placed: number; fromSemanticView: number; edits: number };
+}
+export interface SenseTrace extends SenseLookup {
+  trace: { nodes: { id: string; label: string; type: string; layer: number; doc?: number }[];
+           edges: { source: string; target: string; bound?: boolean }[]; words: string[] };
+}
+export const senseViz = {
+  coverage: () => liveGet<SenseCoverage>("/sense/coverage"),
+  graph: () => liveGet<SenseGraph>("/sense/graph"),
+  trace: (query: string) => (STATIC ? Promise.reject(new Error(LIVE_ONLY)) : post<SenseTrace>("/sense/trace", { query })),
+};
