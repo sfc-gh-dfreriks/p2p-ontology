@@ -66,7 +66,7 @@ export default function CortexSense({ onNavigate }: { onNavigate: (p: PageId) =>
             <dd className="font-medium">{d.domain} <span className="text-slate-400">({d.scope?.managingDomainId || "not linked"})</span></dd>
             <dt className="text-slate-500">Compute</dt><dd>{d.scope?.warehouse ?? "—"}</dd>
             <dt className="text-slate-500">Scope version</dt><dd className="font-mono">{d.scope?.versionId ?? "—"}</dd>
-            <dt className="text-slate-500">Last processing start</dt><dd>{d.lastProcessedAt ? new Date(d.lastProcessedAt).toLocaleString() : "never"}</dd>
+            <dt className="text-slate-500">Last processing start</dt><dd>{d.lastProcessedAt && Date.parse(d.lastProcessedAt) > 0 ? new Date(d.lastProcessedAt).toLocaleString() : "never"}</dd>
             <dt className="text-slate-500">Description</dt><dd className="text-slate-600">{d.description ?? "—"}</dd>
           </dl>
           {d.draftLink && (
