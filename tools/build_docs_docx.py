@@ -49,6 +49,7 @@ SOURCES = [
     ("docs/07-agent.md",              "Ask Cortex and the agent", "07"),
     ("docs/08-setup.md",              "Setup",                 "08"),
     ("docs/09-s4-writeback.md",       "S4HANA writeback",      "09"),
+    ("docs/10-cortex-sense.md",       "Cortex Sense",          "10"),
 ]
 
 MONO = "Consolas"

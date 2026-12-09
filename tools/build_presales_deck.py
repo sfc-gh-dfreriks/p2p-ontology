@@ -51,7 +51,7 @@ APP = facts.APP
 API = facts.API
 PRESET = facts.HEADLINE
 SHOT_NAMES = ["overview", "scenario", "ripple", "mitigation", "plan", "execute", "approve",
-              "thread", "ontology"]
+              "thread", "ontology", "sense"]
 
 
 def _reset_writeback():
@@ -111,6 +111,8 @@ def capture_shots(force_cache=False):
         pg.screenshot(path=str(out["ontology"]))
         go("#thread", 6000)
         pg.screenshot(path=str(out["thread"]))
+        go("#sense", 12000)
+        pg.screenshot(path=str(out["sense"]))
 
         # Execute in S/4HANA: raise, open the approval, fill it — never approve or post.
         _reset_writeback()
@@ -473,6 +475,23 @@ def s10_thread(prs, X, shots):
     footer(s, "Digital Thread page (#thread). Agent SQL: sql/ontology/11_agent_business_ontology.sql.")
 
 
+def s10b_sense(prs, shots):
+    s = blank(prs)
+    slide_header(s, "Cortex Sense", "The context layer under the agents, bound to the Procure to Pay domain")
+    picture_fit(s, shots["sense"], Inches(0.6), Inches(1.72), Inches(7.2), Inches(5.2))
+    text(s, Inches(7.95), Inches(1.85), Inches(4.78), Inches(4.9), [
+        ("WHAT IT READS", 9, True, BLUE, 10),
+        ("The procure-to-pay ontology views and the PROCURE_TO_PAY semantic view, on a weekly build.", 12, False, NAVY, 14),
+        ("WHAT IT GIVES AGENTS", 9, True, BLUE, 10),
+        ("Grounded context before they write SQL: what each table means, how it joins, example questions. "
+         "Ask with Sense draws that path for a question such as “how do I find a contracted alternate supplier with headroom?”", 12, False, NAVY, 14),
+        ("WHAT IT PROPOSES", 9, True, BLUE, 10),
+        ("New concepts and edits, as drafts in the domain. Nothing is published until a steward approves it.",
+         12, False, NAVY, 0),
+    ])
+    footer(s, "Cortex Sense pages (#sense, #sense-drafts, #sense-ask): live only, from the local app.")
+
+
 def s11_real(prs):
     s = blank(prs)
     slide_header(s, "Credibility", "What is real, and what is modelled")
@@ -552,6 +571,7 @@ def main():
     s08_library(prs, sc)
     s09_architecture(prs, X, shots)
     s10_thread(prs, X, shots)
+    s10b_sense(prs, shots)
     s11_real(prs)
     s12_ask(prs, X)
 

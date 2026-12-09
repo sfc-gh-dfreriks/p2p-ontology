@@ -154,6 +154,16 @@ def build_quick_start(X, W, sc, mg):
             f"If the alternate fails ({S['supplier-topspend']['label']}), {money(S['supplier-topspend']['valueAtRisk'])} "
             f"is at risk and the recovery runs straight back.", fill="EEF4F8", size=10)
 
+    h1(doc, "Cortex Sense, when the room asks about agents")
+    body(doc, "Three pages show the context layer under the agents. Run them from the local app: they read the "
+              "live Cortex Sense context and are not in the public site or the Native App.")
+    bullet(doc, "Cortex Sense (#sense): what the context reads, its build state and a coverage heatmap. The line: "
+                "the ontology says what things mean, Sense indexes where the data is so agents get it right first time.")
+    bullet(doc, "Sense → Ontology (#sense-drafts): what Sense proposed back to the Procure to Pay domain. Nothing is "
+                "published until a steward approves it in Snowsight.")
+    bullet(doc, "Ask with Sense (#sense-ask): ask How do I find a contracted alternate supplier with headroom? and show the grounding an agent "
+                "receives before it writes SQL. It is retrieved context, not an answer.")
+
     h1(doc, "Discovery questions")
     for q in ["How many ERP vendor records does one real supplier have in your estate?",
               "When a supplier is flagged, who decides what to re-source, and in which system?",
@@ -237,6 +247,14 @@ def build_setup(X, W):
     bullet(doc, "POST http://localhost:3016/api/writeback/reset — returns the simulated S/4HANA to its seed.", size=9.5)
     bullet(doc, f"Posting is one procedure call per item: {W['eligible']} items take about two minutes.", size=9.5)
     bullet(doc, "If writeback calls fail with a terminated connection, restart npm run dev.", size=9.5)
+
+    h1(doc, "Cortex Sense (live only)")
+    body(doc, "The context MFG_PROCURE_TO_PAY.PUBLIC.PROCURE_TO_PAY is bound to the Procure to Pay domain and builds on COMPUTE_WH. "
+              "The Cortex Sense, Sense → Ontology and Ask with Sense pages read it live and read-only; "
+              "the public site and the Native App show a needs-a-live-connection note there.")
+    bullet(doc, "Change scope or rebuild in Cortex Code with $context-builder, never from the app.")
+    bullet(doc, "Approve or reject what it proposed in Snowsight, under Business Ontology, Procure to Pay domain, drafts.")
+    bullet(doc, "Before the first build finishes the pages show the scope and 'not started'; that is expected.")
 
     h1(doc, "Refresh and rebuild")
     table(doc, ["What", "Command"], [

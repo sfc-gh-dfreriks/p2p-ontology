@@ -97,6 +97,11 @@ def main():
          "Digital Thread"],
         ["5. AI", "Briefings and questions grounded in the computed figures; a Cortex agent grounded in the ontology.",
          "Ask Cortex, Guided Demo"],
+        ["6. Cortex Sense",
+         "A Cortex Sense context bound to the domain: it indexes the ontology views and the semantic view so "
+         "agents get grounded context, and proposes new concepts back to the domain as drafts for a steward. "
+         "Shown live from the local app.",
+         "Cortex Sense, Sense → Ontology, Ask with Sense"],
     ], [1.5, 3.9, 1.5], size=9)
 
     # ---- worked example --------------------------------------------------

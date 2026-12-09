@@ -377,7 +377,7 @@ def s16_deployment(prs, X):
     s = content(prs, "Deployment options", "Three routes, depending on who is in the room")
     grid(s, [
         ("Static build", "credential-free; every preset baked, AI and writeback read-only"),
-        ("Local application", "all ten pages, any disruption, AI and the governed writeback"),
+        ("Local application", "all thirteen pages, any disruption, AI, Cortex Sense and the governed writeback"),
         ("Snowsight", "the governed domain itself, under Business Ontology"),
     ], y0=TOP, rh=0.54)
     card(s, LEFT, TOP + 1.85, FULLW, 1.15, "what is real, and what is modelled", [
