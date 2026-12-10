@@ -332,6 +332,7 @@ export interface SenseStatus {
   progress: { done: number; total: number };
   sources: { name: string; status: string; message: string | null }[];
   inProgress: string[]; draftLink: string | null;
+  bakedAt?: string;
 }
 export interface SenseDraft { id: string; name: string; kind: string; description: string; edit: boolean; by: string }
 export interface SenseDrafts {
@@ -346,8 +347,14 @@ export interface SenseDoc { type: string; key: string; fqn: string | null; markd
 export interface SenseLookup { query: string; scoped: boolean; documents: SenseDoc[]; corrections: string[]; error: string | null }
 
 const LIVE_ONLY = "Cortex Sense needs a live Snowflake connection; run the app locally to see it.";
+// The public build and the Native App read a snapshot baked by tools/bake_static.py --only-sense (status,
+// drafts, coverage, graph). Free-text lookups and traces stay live only.
 async function liveGet<T>(path: string): Promise<T> {
-  if (STATIC) throw new Error(LIVE_ONLY);
+  if (STATIC) {
+    const res = await fetch(`${SNAP}/${snapshotName(path.split("?")[0])}`);
+    if (!res.ok) throw new Error(LIVE_ONLY);
+    return res.json() as Promise<T>;
+  }
   const res = await fetch(`${BASE}${path}`);
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
   return res.json() as Promise<T>;

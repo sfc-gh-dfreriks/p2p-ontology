@@ -37,6 +37,7 @@ function connect(): Promise<snowflake.Connection> {
       warehouse: process.env.SNOWFLAKE_WAREHOUSE ?? "COMPUTE_WH",
       database: "SAP_SUPPLY_CHAIN",
       schema: "ONTOLOGY",
+      clientSessionKeepAlive: true,
     } as snowflake.ConnectionOptions);
     conn.connect((err) => {
       if (err) return reject(err);
@@ -52,8 +53,20 @@ function connect(): Promise<snowflake.Connection> {
 
 const MAX_ROWS = 500;
 
+/** A session Snowflake has closed (idle timeout, expired token): drop the cached connection and connect again. */
+const DEAD = /terminated connection|session (no longer exists|has expired)|authentication token has expired|not connected/i;
+
 export async function runSql(sql: string, binds: snowflake.Binds = []): Promise<{ columns: string[]; rows: unknown[][] }> {
-  const conn = await connect();
+  try {
+    return await execute(await connect(), sql, binds);
+  } catch (e: any) {
+    if (!DEAD.test(String(e?.message ?? e))) throw e;
+    connPromise = null;
+    return execute(await connect(), sql, binds);
+  }
+}
+
+function execute(conn: snowflake.Connection, sql: string, binds: snowflake.Binds): Promise<{ columns: string[]; rows: unknown[][] }> {
   return new Promise((resolve, reject) => {
     conn.execute({
       sqlText: sql,

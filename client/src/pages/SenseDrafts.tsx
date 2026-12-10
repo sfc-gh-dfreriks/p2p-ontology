@@ -3,7 +3,7 @@ import { ExternalLink, PencilLine, PlusCircle, Loader2 } from "lucide-react";
 import { useQuery } from "../hooks/useQuery";
 import { sense, senseViz, type SenseDraft } from "../lib/api";
 import { ProposalGraph } from "../components/ProposalGraph";
-import { Card, Stat, SenseUnavailable } from "../components/SenseCards";
+import { Card, Stat, SenseUnavailable, SnapshotBanner } from "../components/SenseCards";
 import type { PageId } from "../components/Sidebar";
 
 // What Cortex Sense proposed to the governed Procure to Pay domain. Nothing here approves or publishes: a Business
@@ -43,6 +43,7 @@ export default function SenseDrafts({ onNavigate }: { onNavigate: (p: PageId) =>
 
   return (
     <div className="space-y-5">
+      <SnapshotBanner bakedAt={s.bakedAt} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Published concepts" value={d.published.nodes} sub={`${d.published.relationships} relationships · ${d.published.representations} representations`} />
         <Stat label="New concepts proposed" value={created.length} sub="CREATE drafts waiting for a steward" />

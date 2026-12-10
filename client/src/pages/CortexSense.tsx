@@ -4,7 +4,7 @@ import { useQuery } from "../hooks/useQuery";
 import { sense, senseViz } from "../lib/api";
 import { SenseFlow } from "../components/SenseFlow";
 import { CoverageHeatmap } from "../components/CoverageHeatmap";
-import { Card, Stat, SenseUnavailable } from "../components/SenseCards";
+import { Card, Stat, SenseUnavailable, SnapshotBanner } from "../components/SenseCards";
 import type { PageId } from "../components/Sidebar";
 
 // The Cortex Sense context that indexes procure-to-pay and drafts into the governed domain. Read-only: building,
@@ -36,6 +36,7 @@ export default function CortexSense({ onNavigate }: { onNavigate: (p: PageId) =>
 
   return (
     <div className="space-y-5">
+      <SnapshotBanner bakedAt={d.bakedAt} />
       <SenseFlow status={d} drafts={drafts.data} onDrafts={() => onNavigate("sense-drafts")}
         onSource={(fqn) => { setFocus(fqn); document.getElementById("sense-coverage")?.scrollIntoView({ behavior: "smooth" }); }} />
       <div className="grid gap-5 lg:grid-cols-2">

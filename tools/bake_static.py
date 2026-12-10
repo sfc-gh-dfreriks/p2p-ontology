@@ -178,6 +178,42 @@ def _bake_writeback(call) -> int:
     return total
 
 
+# ---- Cortex Sense preview (python3 tools/bake_static.py --only-sense) --------------------------------------
+# The Sense pages are live by design; the public build shows a dated snapshot of what the context held instead
+# of an empty page. Ask with Sense stays live only. Account-specific values (the Snowsight draft link, account
+# URLs) are removed and the files are checked before they are written.
+SENSE_PATHS = ["/sense/status", "/sense/drafts", "/sense/coverage", "/sense/graph"]
+SENSE_LEAKS = re.compile(r"app\.snowflake\.com/[\w-]+/[\w-]+|[\w-]+\.snowflakecomputing\.(com|app)|/Users/", re.I)
+
+
+def _sense_public(v):
+    if isinstance(v, dict):
+        return {k: (None if k == "draftLink" else _sense_public(x)) for k, x in v.items() if k != "snowsightUrl"}
+    if isinstance(v, list):
+        return [_sense_public(x) for x in v]
+    return v
+
+
+def bake_sense() -> int:
+    import datetime
+    total = 0
+    for path in SENSE_PATHS:
+        data = _sense_public(fetch(path))
+        if path == "/sense/status":
+            if data.get("state") != "ready":
+                sys.exit(f"Cortex Sense is '{data.get('state')}', not ready: bake the preview after a finished build")
+            data["bakedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+        text = json.dumps(data)
+        hits = [m.group(0) for m in SENSE_LEAKS.finditer(text)]
+        if hits:
+            sys.exit(f"leak check failed for {path}: {hits[:5]}")
+        f = OUT / name(path)
+        f.write_text(text)
+        total += f.stat().st_size
+        print(f"  baked {f.name} ({f.stat().st_size // 1024} KB)")
+    return total
+
+
 def main() -> None:
     try:
         fetch("/health")
@@ -185,6 +221,9 @@ def main() -> None:
         sys.exit(f"server not reachable at {HOST} — start it with `npm run dev`\n  {e}")
 
     OUT.mkdir(parents=True, exist_ok=True)
+    if "--only-sense" in sys.argv:
+        bake_sense()
+        return
     if "--only-writeback" in sys.argv:
         bake_writeback()
         return
@@ -301,6 +340,12 @@ def main() -> None:
     (OUT / "scenario_reasoning_status.json").write_text(json.dumps(
         {"ok": False, "missing": ["public build has no Snowflake connection"]}))
     print("  overrode scenario_reasoning_status.json")
+
+    # the Sense preview is a dated snapshot; a refresh would otherwise delete it with everything else
+    try:
+        total += bake_sense()
+    except SystemExit as e:
+        print(f"  Cortex Sense preview not baked: {e}")
 
     files = sorted(OUT.glob("*.json"))
     print(f"\n  {len(files)} files, {total / 1048576:.2f} MB total")
