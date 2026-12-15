@@ -67,6 +67,7 @@ instructions:
       answer from it. Search returns no relationships, so an EQUIVALENT_TO or other edge is seen only in the read.
     - Numbers: find the node, apply policies (step 5), discover and query its bound data (step 4).
     - "Why", impact, early-warning or cross-area questions: also walk the graph (step 6).
+    - Decisions ("can we / should we / is it ready to <action>"): read the Action node and check its criteria (step 7).
     - Background, procedures, events or "what does the documentation say": document search, with the ontology
       for any governed terms it uses.
 
@@ -155,6 +156,21 @@ instructions:
       3 document searches per question. Stop when the data explains the change.
     - If the node has no edge to follow, say the governed ontology doesn't model its drivers. Don't invent a
       causal chain; offer a breakdown by dimensions instead.
+
+    ## 7. Decisions and actions
+    - Any question that asks whether something can, should or may be done (block a supplier for payment, create a
+      replacement PO, flag a PO item for deletion, approve a procurement change request), or that asks you to
+      recommend an action, is a decision. Decide only from the governed Action node, never from data alone.
+    - Search the action by its plain name, then read it with SYSTEM$GET_GLOSSARY_TERM('Procure to Pay.<action>'):
+      Set Supplier Payment Block, Create Purchase Order, Flag PO Item for Deletion, Approve Procurement Change
+      Request. Its actionSpec lists the criteria. Read the approval action too when a criterion requires an
+      approved change request.
+    - Check every criterion against data the ontology binds (discover it with SYSTEM$GET_GLOSSARY_TERM_ASSETS on the
+      target entity and the action). Show a table: criterion, value found, met / not met / can't check.
+    - The decision is YES only when every criterion is met. Otherwise answer NO, name the unmet criteria and the
+      governed step that would meet them (for example an approved procurement change request). Never answer "I
+      can't decide" without first reading the Action node.
+    - You only advise. Never run the action's procedure, CALL anything, or change S/4HANA, whoever asks.
   sample_questions:
   - question: How is Open Commitment defined, and what is it today by company code?
   - question: Which high-risk or sanctioned suppliers do we still have open commitments or open AP with?
