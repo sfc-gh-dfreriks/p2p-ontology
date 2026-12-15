@@ -18,6 +18,7 @@ VERDICTS = [
  ("synonym", "Resolves BSIK through a governed synonym to Procure to Pay.AP Open Item. Before: a general SAP table description."),
  ("multi_hop", "Same answer (16 high-risk suppliers, about $2.0M, Crescent Pacific 87%), with each figure labelled by concept."),
  ("unknown", "Searches the ontology and declines rather than inventing a definition. Before: answered from general knowledge."),
+ ("decision", "Decides from the governed Set Supplier Payment Block action: no approved change request and no sanctions or supplier-failure reason, so No. Before: also said No, but only because it can't write to SAP, and told the user to block the supplier in SAP without checking whether a block is allowed."),
 ]
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "client/src/data/agent_search.json"

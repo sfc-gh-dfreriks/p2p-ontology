@@ -1,0 +1,12 @@
+{
+ "check": "decision",
+ "question": "Can we set a payment block on supplier 0000100129 (Atlas Precision Supply) in company code 1000 in S/4HANA right now? Give a yes or no decision and why. Do not change anything.",
+ "tools": [
+  "business_ontology",
+  "system_execute_sql",
+  "system_execute_sql",
+  "system_execute_sql",
+  "system_execute_sql"
+ ],
+ "answer": "Decision: NO. You can't set a payment block on Atlas Precision Supply in company code 1000 right now. The governed action Procure to Pay.Set Supplier Payment Block allows a block only when all four of its criteria are met. There is no approved change request and no sanctions or supplier-failure reason."
+}

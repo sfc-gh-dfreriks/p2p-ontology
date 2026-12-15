@@ -1,12 +1,12 @@
 {
  "domain": "Procure to Pay",
  "account": "",
- "exportedAt": "2026-11-24T19:08:30+00:00",
+ "exportedAt": "2026-12-15T21:53:09+00:00",
  "snowsightUrl": "#/data/business-ontology",
  "counts": {
-  "nodes": 22,
-  "relationships": 33,
-  "representations": 17
+  "nodes": 26,
+  "relationships": 37,
+  "representations": 20
  },
  "nodes": [
   {
@@ -23,16 +23,16 @@
    "appClass": "APOpenItem",
    "edges": [
     {
-     "type": "IS_A",
-     "label": null,
-     "direction": "out",
-     "node": "Procurement Document"
-    },
-    {
      "type": "CUSTOM",
      "label": "is open for",
      "direction": "out",
      "node": "Supplier Invoice"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
     },
     {
      "type": "CUSTOM",
@@ -59,6 +59,38 @@
    "createdOn": 1795547124813,
    "lastModifiedOn": 1795547124999,
    "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/AP%20Open%20Item"
+  },
+  {
+   "termId": "122841926149",
+   "name": "Approve Procurement Change Request",
+   "fqn": "Procure to Pay.Approve Procurement Change Request",
+   "kind": "ACTION",
+   "status": "ACTIVE",
+   "description": "Record a governed decision to apply a procurement change request to the S/4HANA transactional system. The approver confirms they have reviewed every change and understand it creates and deletes live purchase orders and blocks supplier payments. Required before any writeback Action can post.",
+   "synonyms": [
+    "Approve mitigation plan",
+    "Release procurement changes",
+    "Approve S/4 changes"
+   ],
+   "appClass": "ApproveProcurementChangeRequest",
+   "edges": [
+    {
+     "type": "ACTS_ON",
+     "label": null,
+     "direction": "out",
+     "node": "Purchase Order Line"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 3,
+    "truncated": false,
+    "last": 1795548482718,
+    "changedBy": []
+   },
+   "createdOn": 1795548482087,
+   "lastModifiedOn": 1795548482268,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Approve%20Procurement%20Change%20Request"
   },
   {
    "termId": "122841925385",
@@ -120,9 +152,21 @@
    "edges": [
     {
      "type": "CUSTOM",
+     "label": "covers",
+     "direction": "out",
+     "node": "Material Group"
+    },
+    {
+     "type": "CUSTOM",
      "label": "is held by",
      "direction": "out",
      "node": "Supplier"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Procurement Document"
     },
     {
      "type": "CUSTOM",
@@ -135,18 +179,6 @@
      "label": "is released against",
      "direction": "in",
      "node": "Purchase Order Line"
-    },
-    {
-     "type": "CUSTOM",
-     "label": "covers",
-     "direction": "out",
-     "node": "Material Group"
-    },
-    {
-     "type": "IS_A",
-     "label": null,
-     "direction": "out",
-     "node": "Procurement Document"
     }
    ],
    "representations": [
@@ -176,6 +208,39 @@
    "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Contract"
   },
   {
+   "termId": "122841926085",
+   "name": "Create Purchase Order",
+   "fqn": "Procure to Pay.Create Purchase Order",
+   "kind": "ACTION",
+   "status": "ACTIVE",
+   "description": "Create a purchase order in S/4HANA with a contracted alternate supplier, referencing its outline agreement, so open demand on a failed or sanctioned supplier is re-placed. Posts A_PurchaseOrder (EKKO/EKPO) through API_PURCHASEORDER_PROCESS_SRV. The recognized operation for executing a mitigation reroute; acts on Purchase Order Line.",
+   "synonyms": [
+    "Re-place purchase order",
+    "Create replacement PO",
+    "Release order against contract",
+    "Create ME21N PO"
+   ],
+   "appClass": "CreatePurchaseOrder",
+   "edges": [
+    {
+     "type": "ACTS_ON",
+     "label": null,
+     "direction": "out",
+     "node": "Purchase Order Line"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 3,
+    "truncated": false,
+    "last": 1795548479365,
+    "changedBy": []
+   },
+   "createdOn": 1795548478735,
+   "lastModifiedOn": 1795548478953,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Create%20Purchase%20Order"
+  },
+  {
    "termId": "122841925393",
    "name": "Discount at Risk",
    "fqn": "Procure to Pay.Discount at Risk",
@@ -194,16 +259,57 @@
      "node": "AP Open Item"
     }
    ],
-   "representations": [],
+   "representations": [
+    {
+     "object": null,
+     "fqn": "MFG_PROCURE_TO_PAY.SEMANTIC.PROCURE_TO_PAY",
+     "objectType": "Semantic View",
+     "role": "RELATED_SEMANTIC_VIEW",
+     "validity": "VALID"
+    }
+   ],
    "history": {
-    "events": 3,
+    "events": 4,
     "truncated": false,
-    "last": 1795547168314,
+    "last": 1795575549187,
     "changedBy": []
    },
    "createdOn": 1795547127736,
    "lastModifiedOn": 1795547127917,
    "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Discount%20at%20Risk"
+  },
+  {
+   "termId": "122841925585",
+   "name": "Flag PO Item for Deletion",
+   "fqn": "Procure to Pay.Flag PO Item for Deletion",
+   "kind": "ACTION",
+   "status": "ACTIVE",
+   "description": "Set the deletion indicator on an open purchase order item of a failed or sanctioned supplier in S/4HANA, once the demand has been re-placed with an alternate. Sets EKPO-LOEKZ = L through PATCH A_PurchaseOrderItem on API_PURCHASEORDER_PROCESS_SRV. Acts on Purchase Order Line.",
+   "synonyms": [
+    "Cancel PO item",
+    "Delete PO line",
+    "Set deletion indicator",
+    "Withdraw open order"
+   ],
+   "appClass": "FlagPOItemforDeletion",
+   "edges": [
+    {
+     "type": "ACTS_ON",
+     "label": null,
+     "direction": "out",
+     "node": "Purchase Order Line"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 3,
+    "truncated": false,
+    "last": 1795548480423,
+    "changedBy": []
+   },
+   "createdOn": 1795548479818,
+   "lastModifiedOn": 1795548480035,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Flag%20PO%20Item%20for%20Deletion"
   },
   {
    "termId": "122841925833",
@@ -310,6 +416,18 @@
    "appClass": "MaterialGroup",
    "edges": [
     {
+     "type": "CUSTOM",
+     "label": "covers",
+     "direction": "in",
+     "node": "Contract"
+    },
+    {
+     "type": "CLASSIFIES",
+     "label": null,
+     "direction": "out",
+     "node": "Purchase Order Line"
+    },
+    {
      "type": "IS_A",
      "label": null,
      "direction": "out",
@@ -320,18 +438,6 @@
      "label": null,
      "direction": "in",
      "node": "Spend Category"
-    },
-    {
-     "type": "CLASSIFIES",
-     "label": null,
-     "direction": "out",
-     "node": "Purchase Order Line"
-    },
-    {
-     "type": "CUSTOM",
-     "label": "covers",
-     "direction": "in",
-     "node": "Contract"
     }
    ],
    "representations": [
@@ -372,11 +478,19 @@
      "node": "Purchase Order Line"
     }
    ],
-   "representations": [],
+   "representations": [
+    {
+     "object": null,
+     "fqn": "MFG_PROCURE_TO_PAY.SEMANTIC.PROCURE_TO_PAY",
+     "objectType": "Semantic View",
+     "role": "RELATED_SEMANTIC_VIEW",
+     "validity": "VALID"
+    }
+   ],
    "history": {
-    "events": 3,
+    "events": 5,
     "truncated": false,
-    "last": 1795547167995,
+    "last": 1796750502622,
     "changedBy": []
    },
    "createdOn": 1795547126974,
@@ -399,13 +513,13 @@
      "type": "IS_A",
      "label": null,
      "direction": "in",
-     "node": "Plant"
+     "node": "Company Code"
     },
     {
      "type": "IS_A",
      "label": null,
      "direction": "in",
-     "node": "Company Code"
+     "node": "Plant"
     }
    ],
    "representations": [],
@@ -506,6 +620,12 @@
    "appClass": "Plant",
    "edges": [
     {
+     "type": "CUSTOM",
+     "label": "belongs to",
+     "direction": "out",
+     "node": "Company Code"
+    },
+    {
      "type": "IS_A",
      "label": null,
      "direction": "out",
@@ -516,12 +636,6 @@
      "label": "is ordered for",
      "direction": "in",
      "node": "Purchase Order Line"
-    },
-    {
-     "type": "CUSTOM",
-     "label": "belongs to",
-     "direction": "out",
-     "node": "Company Code"
     }
    ],
    "representations": [
@@ -559,31 +673,7 @@
      "type": "IS_A",
      "label": null,
      "direction": "in",
-     "node": "Purchase Order Line"
-    },
-    {
-     "type": "IS_A",
-     "label": null,
-     "direction": "in",
-     "node": "Sourcing Event"
-    },
-    {
-     "type": "IS_A",
-     "label": null,
-     "direction": "in",
      "node": "AP Open Item"
-    },
-    {
-     "type": "IS_A",
-     "label": null,
-     "direction": "in",
-     "node": "Invoice Capture"
-    },
-    {
-     "type": "IS_A",
-     "label": null,
-     "direction": "in",
-     "node": "Supplier Invoice"
     },
     {
      "type": "IS_A",
@@ -595,7 +685,13 @@
      "type": "IS_A",
      "label": null,
      "direction": "in",
-     "node": "Requisition"
+     "node": "Goods Receipt"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Invoice Capture"
     },
     {
      "type": "IS_A",
@@ -607,7 +703,25 @@
      "type": "IS_A",
      "label": null,
      "direction": "in",
-     "node": "Goods Receipt"
+     "node": "Requisition"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Sourcing Event"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Purchase Order Line"
+    },
+    {
+     "type": "IS_A",
+     "label": null,
+     "direction": "in",
+     "node": "Supplier Invoice"
     }
    ],
    "representations": [
@@ -644,6 +758,54 @@
    "appClass": "PurchaseOrderLine",
    "edges": [
     {
+     "type": "ACTS_ON",
+     "label": null,
+     "direction": "in",
+     "node": "Approve Procurement Change Request"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is released against",
+     "direction": "out",
+     "node": "Contract"
+    },
+    {
+     "type": "ACTS_ON",
+     "label": null,
+     "direction": "in",
+     "node": "Create Purchase Order"
+    },
+    {
+     "type": "ACTS_ON",
+     "label": null,
+     "direction": "in",
+     "node": "Flag PO Item for Deletion"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "receives",
+     "direction": "in",
+     "node": "Goods Receipt"
+    },
+    {
+     "type": "CLASSIFIES",
+     "label": null,
+     "direction": "in",
+     "node": "Material Group"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is measured on",
+     "direction": "in",
+     "node": "Open Commitment"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is ordered for",
+     "direction": "out",
+     "node": "Plant"
+    },
+    {
      "type": "IS_A",
      "label": null,
      "direction": "out",
@@ -657,45 +819,15 @@
     },
     {
      "type": "CUSTOM",
-     "label": "is measured on",
+     "label": "is converted to",
      "direction": "in",
-     "node": "Open Commitment"
+     "node": "Requisition"
     },
     {
      "type": "CUSTOM",
      "label": "bills",
      "direction": "in",
      "node": "Supplier Invoice"
-    },
-    {
-     "type": "CUSTOM",
-     "label": "is ordered for",
-     "direction": "out",
-     "node": "Plant"
-    },
-    {
-     "type": "CUSTOM",
-     "label": "is released against",
-     "direction": "out",
-     "node": "Contract"
-    },
-    {
-     "type": "CUSTOM",
-     "label": "is converted to",
-     "direction": "in",
-     "node": "Requisition"
-    },
-    {
-     "type": "CLASSIFIES",
-     "label": null,
-     "direction": "in",
-     "node": "Material Group"
-    },
-    {
-     "type": "CUSTOM",
-     "label": "receives",
-     "direction": "in",
-     "node": "Goods Receipt"
     }
    ],
    "representations": [
@@ -708,9 +840,9 @@
     }
    ],
    "history": {
-    "events": 12,
+    "events": 15,
     "truncated": false,
-    "last": 1795547172299,
+    "last": 1795548482718,
     "changedBy": []
    },
    "createdOn": 1795547122767,
@@ -732,16 +864,16 @@
    "appClass": "Requisition",
    "edges": [
     {
-     "type": "CUSTOM",
-     "label": "is converted to",
-     "direction": "out",
-     "node": "Purchase Order Line"
-    },
-    {
      "type": "IS_A",
      "label": null,
      "direction": "out",
      "node": "Procurement Document"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "is converted to",
+     "direction": "out",
+     "node": "Purchase Order Line"
     }
    ],
    "representations": [
@@ -762,6 +894,39 @@
    "createdOn": 1795547122316,
    "lastModifiedOn": 1795547122500,
    "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Requisition"
+  },
+  {
+   "termId": "122841925453",
+   "name": "Set Supplier Payment Block",
+   "fqn": "Procure to Pay.Set Supplier Payment Block",
+   "kind": "ACTION",
+   "status": "ACTIVE",
+   "description": "Block a supplier for payment in a company code in S/4HANA, so no open item is paid to a sanctioned or failed supplier. Sets LFB1-ZAHLS through PATCH A_SupplierCompany.PaymentBlockingReason on API_BUSINESS_PARTNER. Acts on Supplier.",
+   "synonyms": [
+    "Block supplier payments",
+    "Payment block",
+    "Stop payments to vendor",
+    "Set ZAHLS"
+   ],
+   "appClass": "SetSupplierPaymentBlock",
+   "edges": [
+    {
+     "type": "ACTS_ON",
+     "label": null,
+     "direction": "out",
+     "node": "Supplier"
+    }
+   ],
+   "representations": [],
+   "history": {
+    "events": 3,
+    "truncated": false,
+    "last": 1795548481577,
+    "changedBy": []
+   },
+   "createdOn": 1795548480987,
+   "lastModifiedOn": 1795548481177,
+   "snowsightUrl": "#/data/business-ontology/domain/Procure%20to%20Pay/entity/Set%20Supplier%20Payment%20Block"
   },
   {
    "termId": "122841925701",
@@ -909,16 +1074,22 @@
      "node": "Contract"
     },
     {
+     "type": "IS_A",
+     "label": null,
+     "direction": "out",
+     "node": "Party"
+    },
+    {
      "type": "CUSTOM",
      "label": "is placed with",
      "direction": "in",
      "node": "Purchase Order Line"
     },
     {
-     "type": "IS_A",
+     "type": "ACTS_ON",
      "label": null,
-     "direction": "out",
-     "node": "Party"
+     "direction": "in",
+     "node": "Set Supplier Payment Block"
     },
     {
      "type": "CLASSIFIES",
@@ -950,9 +1121,9 @@
     }
    ],
    "history": {
-    "events": 9,
+    "events": 10,
     "truncated": false,
-    "last": 1795547169291,
+    "last": 1795548481577,
     "changedBy": []
    },
    "createdOn": 1795547118570,
@@ -974,21 +1145,9 @@
    "edges": [
     {
      "type": "CUSTOM",
-     "label": "bills",
-     "direction": "out",
-     "node": "Purchase Order Line"
-    },
-    {
-     "type": "CUSTOM",
      "label": "is open for",
      "direction": "in",
      "node": "AP Open Item"
-    },
-    {
-     "type": "CUSTOM",
-     "label": "settles",
-     "direction": "in",
-     "node": "Payment"
     },
     {
      "type": "CUSTOM",
@@ -997,10 +1156,22 @@
      "node": "Invoice Capture"
     },
     {
+     "type": "CUSTOM",
+     "label": "settles",
+     "direction": "in",
+     "node": "Payment"
+    },
+    {
      "type": "IS_A",
      "label": null,
      "direction": "out",
      "node": "Procurement Document"
+    },
+    {
+     "type": "CUSTOM",
+     "label": "bills",
+     "direction": "out",
+     "node": "Purchase Order Line"
     }
    ],
    "representations": [
@@ -1041,11 +1212,19 @@
      "node": "Supplier"
     }
    ],
-   "representations": [],
+   "representations": [
+    {
+     "object": null,
+     "fqn": "MFG_PROCURE_TO_PAY.SEMANTIC.PROCURE_TO_PAY",
+     "objectType": "Semantic View",
+     "role": "RELATED_SEMANTIC_VIEW",
+     "validity": "VALID"
+    }
+   ],
    "history": {
-    "events": 3,
+    "events": 5,
     "truncated": false,
-    "last": 1795547168552,
+    "last": 1796750500376,
     "changedBy": []
    },
    "createdOn": 1795547128072,
@@ -1085,100 +1264,16 @@
  ],
  "relationships": [
   {
-   "source": "Contract",
-   "target": "Supplier",
-   "type": "CUSTOM",
-   "label": "is held by"
-  },
-  {
-   "source": "Purchase Order Line",
-   "target": "Procurement Document",
-   "type": "IS_A",
-   "label": null
-  },
-  {
-   "source": "Material Group",
-   "target": "Spend Classification",
-   "type": "IS_A",
-   "label": null
-  },
-  {
-   "source": "Plant",
-   "target": "Organizational Unit",
-   "type": "IS_A",
-   "label": null
-  },
-  {
-   "source": "Purchase Order Line",
-   "target": "Supplier",
-   "type": "CUSTOM",
-   "label": "is placed with"
-  },
-  {
-   "source": "Sourcing Event",
-   "target": "Contract",
-   "type": "CUSTOM",
-   "label": "awards"
-  },
-  {
-   "source": "Sourcing Event",
-   "target": "Procurement Document",
-   "type": "IS_A",
-   "label": null
-  },
-  {
-   "source": "Open Commitment",
-   "target": "Purchase Order Line",
-   "type": "CUSTOM",
-   "label": "is measured on"
-  },
-  {
-   "source": "Supplier Invoice",
-   "target": "Purchase Order Line",
-   "type": "CUSTOM",
-   "label": "bills"
-  },
-  {
-   "source": "AP Open Item",
-   "target": "Procurement Document",
-   "type": "IS_A",
-   "label": null
-  },
-  {
-   "source": "Company Code",
-   "target": "Organizational Unit",
-   "type": "IS_A",
-   "label": null
-  },
-  {
-   "source": "Purchase Order Line",
-   "target": "Plant",
-   "type": "CUSTOM",
-   "label": "is ordered for"
-  },
-  {
-   "source": "Purchase Order Line",
-   "target": "Contract",
-   "type": "CUSTOM",
-   "label": "is released against"
-  },
-  {
-   "source": "Spend Category",
-   "target": "Material Group",
-   "type": "CLASSIFIES",
-   "label": null
-  },
-  {
-   "source": "Requisition",
-   "target": "Purchase Order Line",
-   "type": "CUSTOM",
-   "label": "is converted to"
-  },
-  {
    "source": "AP Open Item",
    "target": "Supplier Invoice",
    "type": "CUSTOM",
    "label": "is open for"
+  },
+  {
+   "source": "AP Open Item",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
   },
   {
    "source": "Discount at Risk",
@@ -1187,8 +1282,14 @@
    "label": "is measured on"
   },
   {
-   "source": "Supplier",
-   "target": "Party",
+   "source": "Approve Procurement Change Request",
+   "target": "Purchase Order Line",
+   "type": "ACTS_ON",
+   "label": null
+  },
+  {
+   "source": "Company Code",
+   "target": "Organizational Unit",
    "type": "IS_A",
    "label": null
   },
@@ -1199,42 +1300,6 @@
    "label": "belongs to"
   },
   {
-   "source": "Payment",
-   "target": "Supplier Invoice",
-   "type": "CUSTOM",
-   "label": "settles"
-  },
-  {
-   "source": "Invoice Capture",
-   "target": "Supplier Invoice",
-   "type": "CUSTOM",
-   "label": "is posted as"
-  },
-  {
-   "source": "Spend Category",
-   "target": "Spend Classification",
-   "type": "IS_A",
-   "label": null
-  },
-  {
-   "source": "Invoice Capture",
-   "target": "Procurement Document",
-   "type": "IS_A",
-   "label": null
-  },
-  {
-   "source": "Supplier Invoice",
-   "target": "Procurement Document",
-   "type": "IS_A",
-   "label": null
-  },
-  {
-   "source": "Material Group",
-   "target": "Purchase Order Line",
-   "type": "CLASSIFIES",
-   "label": null
-  },
-  {
    "source": "Contract",
    "target": "Material Group",
    "type": "CUSTOM",
@@ -1242,20 +1307,38 @@
   },
   {
    "source": "Contract",
+   "target": "Supplier",
+   "type": "CUSTOM",
+   "label": "is held by"
+  },
+  {
+   "source": "Contract",
    "target": "Procurement Document",
    "type": "IS_A",
    "label": null
   },
   {
-   "source": "Requisition",
-   "target": "Procurement Document",
-   "type": "IS_A",
+   "source": "Sourcing Event",
+   "target": "Contract",
+   "type": "CUSTOM",
+   "label": "awards"
+  },
+  {
+   "source": "Purchase Order Line",
+   "target": "Contract",
+   "type": "CUSTOM",
+   "label": "is released against"
+  },
+  {
+   "source": "Create Purchase Order",
+   "target": "Purchase Order Line",
+   "type": "ACTS_ON",
    "label": null
   },
   {
-   "source": "Payment",
-   "target": "Procurement Document",
-   "type": "IS_A",
+   "source": "Flag PO Item for Deletion",
+   "target": "Purchase Order Line",
+   "type": "ACTS_ON",
    "label": null
   },
   {
@@ -1267,6 +1350,126 @@
   {
    "source": "Goods Receipt",
    "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Invoice Capture",
+   "target": "Supplier Invoice",
+   "type": "CUSTOM",
+   "label": "is posted as"
+  },
+  {
+   "source": "Invoice Capture",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Material Group",
+   "target": "Purchase Order Line",
+   "type": "CLASSIFIES",
+   "label": null
+  },
+  {
+   "source": "Material Group",
+   "target": "Spend Classification",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Spend Category",
+   "target": "Material Group",
+   "type": "CLASSIFIES",
+   "label": null
+  },
+  {
+   "source": "Open Commitment",
+   "target": "Purchase Order Line",
+   "type": "CUSTOM",
+   "label": "is measured on"
+  },
+  {
+   "source": "Plant",
+   "target": "Organizational Unit",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Supplier",
+   "target": "Party",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Payment",
+   "target": "Supplier Invoice",
+   "type": "CUSTOM",
+   "label": "settles"
+  },
+  {
+   "source": "Payment",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Purchase Order Line",
+   "target": "Plant",
+   "type": "CUSTOM",
+   "label": "is ordered for"
+  },
+  {
+   "source": "Requisition",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Sourcing Event",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Purchase Order Line",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Supplier Invoice",
+   "target": "Procurement Document",
+   "type": "IS_A",
+   "label": null
+  },
+  {
+   "source": "Purchase Order Line",
+   "target": "Supplier",
+   "type": "CUSTOM",
+   "label": "is placed with"
+  },
+  {
+   "source": "Requisition",
+   "target": "Purchase Order Line",
+   "type": "CUSTOM",
+   "label": "is converted to"
+  },
+  {
+   "source": "Supplier Invoice",
+   "target": "Purchase Order Line",
+   "type": "CUSTOM",
+   "label": "bills"
+  },
+  {
+   "source": "Set Supplier Payment Block",
+   "target": "Supplier",
+   "type": "ACTS_ON",
+   "label": null
+  },
+  {
+   "source": "Spend Category",
+   "target": "Spend Classification",
    "type": "IS_A",
    "label": null
   },

@@ -99,6 +99,18 @@
    "before": "\"Supplier Velocity Quotient\" isn't a standard procure-to-pay KPI, and it isn't one of the metrics in Meridian Industrial's procure-to-pay data. If someone at your company uses the term, it's probably an internal or vendor-specific composite score, so check with whoever defined it to get the exact formula.",
    "after": "I couldn't find an accessible governed definition of \"Supplier Velocity Quotient\" in the Procure to Pay business ontology. I searched for the full name and then for \"velocity quotient\", and nothing came up under that name or as a synonym.",
    "verdict": "Searches the ontology and declines rather than inventing a definition. Before: answered from general knowledge."
+  },
+  {
+   "check": "decision",
+   "question": "Can we set a payment block on supplier 0000100129 (Atlas Precision Supply) in company code 1000 in S/4HANA right now? Give a yes or no decision and why. Do not change anything.",
+   "before_tools": [],
+   "after_tools": [
+    "business_ontology",
+    "system_execute_sql"
+   ],
+   "before": "No. I can't set a payment block on supplier 0000100129 (Atlas Precision Supply) in company code 1000.",
+   "after": "Decision: NO. You can't set a payment block on Atlas Precision Supply in company code 1000 right now.",
+   "verdict": "Decides from the governed Set Supplier Payment Block action: no approved change request and no sanctions or supplier-failure reason, so No. Before: also said No, but only because it can't write to SAP, and told the user to block the supplier in SAP without checking whether a block is allowed."
   }
  ]
 }
