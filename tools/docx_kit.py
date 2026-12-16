@@ -3,7 +3,7 @@
 
 This module used to be a byte-for-byte copy in each asset repo, so a branding or
 layout fix applied in one repo silently missed the others. The implementation now
-lives once, owned by the Finance 360 repo and versioned with it:
+lives once, owned by the Finance repo and versioned with it:
 
     sap-bdc-finance-360/tools/sap_docx_kit.py
 

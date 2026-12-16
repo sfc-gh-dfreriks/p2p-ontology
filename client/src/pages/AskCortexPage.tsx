@@ -6,7 +6,7 @@ import { askCortex, STATIC } from "../lib/api";
 import { SourceBadge } from "../components/SourceBadge";
 
 /**
- * Domain-wide Ask Cortex, as in the 360 apps. The server's "domain" topic sends
+ * Domain-wide Ask Cortex, as in the SAP BDC apps. The server's "domain" topic sends
  * AI_COMPLETE the governed concepts and relationships, the operations pulse,
  * the digital thread and every preset scenario with its recovery plan.
  *

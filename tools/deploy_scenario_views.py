@@ -3,7 +3,7 @@
 scenario modelling runs against.
 
 Views only, over the existing SAP_SUPPLY_CHAIN tables. Nothing is copied, so the
-scenario engine and the Supply Chain 360 app cannot disagree about the network.
+scenario engine and the Supply Chain app cannot disagree about the network.
 
 Why a separate schema rather than querying the base tables directly: the base
 tables express the network across three shapes (nodes, flows, and a denormalized
